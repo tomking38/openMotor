@@ -10,6 +10,14 @@ from .grains import EndBurningGrain, grainTypes
 from .nozzle import Nozzle
 from .propellant import Propellant
 from .properties import FloatProperty, IntProperty, PropertyCollection
+# >>> IGNITER TRANSIENT (imports)
+from .properties import BooleanProperty
+from . import igniter
+# <<< IGNITER TRANSIENT
+# >>> HUMP (imports)
+from .properties import EnumProperty
+from . import hump
+# <<< HUMP
 from .simResult import SimAlert, SimAlertLevel, SimAlertType, SimulationResult
 from .grain import Grain
 
@@ -51,6 +59,21 @@ class MotorConfig(PropertyCollection):
         self.props["sepPressureRatio"] = FloatProperty(
             "Separation Pressure Ratio", "", 0.001, 1
         )
+        # >>> IGNITER TRANSIENT (settings - see motorlib/igniter.py for what each one does)
+        self.props["transientPressure"] = BooleanProperty("Simulate Pressure Transients")
+        self.props["igniterMass"] = FloatProperty("Igniter Mass", "kg", 0, 1)
+        self.props["igniterBurnTime"] = FloatProperty("Igniter Burn Time", "s", 0, 1)
+        self.props["igniterCondensedFraction"] = FloatProperty("Igniter Condensed Fraction", "", 0, 1)
+        self.props["igniterImpetus"] = FloatProperty("Igniter Impetus (0 = same as propellant)", "J/kg", 0, 5e6)
+        self.props["igniterPropMass"] = FloatProperty("Igniter Extra Propellant Mass", "kg", 0, 1)
+        self.props["igniterPropDiameter"] = FloatProperty("Igniter Extra Propellant Piece Diameter", "m", 0, 0.05)
+        self.props["nozzleClosurePressure"] = FloatProperty("Nozzle Closure Burst Pressure (0 = none)", "Pa", 0, 1e7)
+        # <<< IGNITER TRANSIENT
+        # >>> HUMP (settings - see motorlib/hump.py for what each one does)
+        self.props["humpModel"] = EnumProperty("Burn Rate Hump Model", ["None", "Hump Factor", "Table"])
+        self.props["humpFactor"] = FloatProperty("Hump Factor (HF)", "", 0.5, 1.5)
+        self.props["humpFactor"].setValue(1.0)  # default: no hump, even for older .ric files
+        # <<< HUMP
 
 
 class Motor:
@@ -258,9 +281,18 @@ class Motor:
         # At t = 0, the motor has ignited
         simRes.channels["time"].addData(0)
         simRes.channels["kn"].addData(self.calcKN(perGrainReg, 0))
-        simRes.channels["pressure"].addData(
-            self.calcIdealPressure(perGrainReg, 0, None)
-        )
+        # >>> IGNITER TRANSIENT (chamber starts at ambient pressure instead of full pressure)
+        transient = bool(self.config.getProperty("transientPressure"))
+        igniterState = igniter.IgniterState()
+        if transient:
+            simRes.channels["pressure"].addData(self.config.getProperty("ambPressure"))
+        else:
+            # >>> HUMP (Kn weighted by burn rate multiplier)
+            simRes.channels["pressure"].addData(
+                self.calcIdealPressure(perGrainReg, 0, self.calcKN(perGrainReg, 0) * hump.knFactor(self, perGrainReg))
+            )
+            # <<< HUMP
+        # <<< IGNITER TRANSIENT
         simRes.channels["force"].addData(0)
         simRes.channels["mass"].addData(
             [grain.getVolumeAtRegression(0) * density for grain in self.grains]
@@ -299,7 +331,13 @@ class Motor:
                 )
 
         # Perform timesteps
-        while simRes.shouldContinueSim(burnoutThrustThres):
+        # >>> IGNITER TRANSIENT (thrust starts at zero, so keep going while it is still rising)
+        while simRes.shouldContinueSim(burnoutThrustThres) or (
+            transient
+            and simRes.channels["force"].getLast() >= simRes.channels["force"].getMax()
+            and any(g.isWebLeft(r, burnoutWebThres) for g, r in zip(self.grains, perGrainReg))
+        ):
+        # <<< IGNITER TRANSIENT
             # Calculate regression
             massFlow = 0
             perGrainMass = [0 for grain in self.grains]
@@ -312,6 +350,9 @@ class Motor:
                     reg = dTime * self.propellant.getBurnRate(
                         simRes.channels["pressure"].getLast()
                     )
+                    # >>> HUMP (burn rate multiplier for this grain's web position)
+                    reg *= hump.burnRateMultiplier(self, grain, perGrainReg[gid])
+                    # <<< HUMP
                     # Find the mass flux through the grain based on the mass flow fed into from grains above it
                     perGrainMassFlux[gid] = grain.getPeakMassFlux(
                         massFlow, dTime, perGrainReg[gid], reg, density
@@ -344,7 +385,16 @@ class Motor:
 
             # Calculate Pressure
             lastKn = simRes.channels["kn"].getLast()
-            pressure = self.calcIdealPressure(perGrainReg, dThroat, lastKn)
+            # >>> IGNITER TRANSIENT (transient pressure instead of equilibrium pressure)
+            if transient:
+                pressure = igniter.integratePressure(
+                    self, simRes.channels["pressure"].getLast(), perGrainReg, dThroat,
+                    dTime, simRes.channels["time"].getLast(), igniterState)
+            else:
+                # >>> HUMP (Kn weighted by burn rate multiplier)
+                pressure = self.calcIdealPressure(perGrainReg, dThroat, lastKn * hump.knFactor(self, perGrainReg))
+                # <<< HUMP
+            # <<< IGNITER TRANSIENT
             simRes.channels["pressure"].addData(pressure)
 
             # Calculate Mach Number
@@ -364,6 +414,10 @@ class Motor:
             force = self.calcForce(
                 simRes.channels["pressure"].getLast(), dThroat, exitPressure
             )
+            # >>> IGNITER TRANSIENT (no thrust until the nozzle closure is ejected)
+            if transient and not igniterState.closureOpen:
+                force = 0
+            # <<< IGNITER TRANSIENT
             simRes.channels["force"].addData(force)
 
             simRes.channels["time"].addData(simRes.channels["time"].getLast() + dTime)
