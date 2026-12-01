@@ -1,0 +1,179 @@
+# AeroTech / RCS single-throat BATES motors for erosion fitting.
+# Geometry fields are inches unless noted. Leave null to try PDF parsing.
+#
+# enabled:false skips the motor until geometry is complete.
+# test_set:true motors are used by --smoke / default first pass.
+
+defaults:
+  manufacturer: AeroTech
+  inhibited_ends: Neither   # BATES ends burning (spacer o-rings or bonded-but-burning)
+  nozzle_efficiency: 0.90
+  div_half_deg: 15.0
+  conv_half_deg: 60.0
+  # Prefer mfr RASP samples from thrustcurve.org
+  curve_source: mfr
+
+motors:
+  # --- smoke-test pair (geometry verified from RCS drawings) ---
+  - designation: L1520T
+    enabled: true
+    test_set: true
+    case: RMS-75/3840
+    prop_info: Blue Thunder
+    assembly_pdf: 75-3840_l1520t-p_assy_1648848775633.pdf
+    # eurospace mirror used when CDN fails:
+    assembly_pdf_url: https://eurospacetechnology.com/index.php?controller=attachment&id_attachment=17
+    nozzle_pdf: rcs_01770_nozzle_dwg.pdf
+    grains:
+      count: 3
+      od_in: 2.557
+      length_in: 5.188
+      core_in: 0.875
+    nozzle:
+      throat_in: 0.719          # 01770-5 DT drilled
+      exit_in: 1.875
+      throat_length_in: 0.188
+      div_half_deg: 15.0
+      conv_half_deg: 60.0
+      part_number: "01770-5"
+
+  - designation: K1103X
+    enabled: true
+    test_set: true
+    case: RMS-54/1706
+    prop_info: Propellant X
+    assembly_pdf: 54-1706_k1103x-14a_assy_1648847869302.pdf
+    grains:
+      count: 4
+      od_in: 1.87
+      length_in: 3.285
+      # Core not printed on assy BOM; 0.875" matches propellant mass vs PX density (~807 g vs ~830 g cert).
+      core_in: 0.875
+    nozzle:
+      throat_in: 0.615          # 01670-3 DT drilled
+      exit_in: 1.250            # typical large 54 mm RCS single-throat exit (confirm with 01670 drawing)
+      throat_length_in: null    # falls back to 0.35 * throat
+      div_half_deg: 15.0
+      conv_half_deg: 60.0
+      part_number: "01670-3"
+    notes:
+      - "K1103X often has no grain spacer o-rings; ends still modeled as uninhibited."
+
+  # --- expanded catalog: designations + drawing hints; fill geometry as PDFs are parsed ---
+  - designation: K1000T
+    enabled: false
+    case: RMS-75/2560
+    prop_info: Blue Thunder
+    assembly_pdf: null
+
+  - designation: K560W
+    enabled: false
+    case: RMS-75/2560
+    prop_info: White Lightning
+
+  - designation: K780R
+    enabled: false
+    case: RMS-75/2560
+    prop_info: Redline
+
+  - designation: L850W
+    enabled: false
+    case: RMS-75/3840
+    prop_info: White Lightning
+
+  - designation: L1150R
+    enabled: false
+    case: RMS-75/3840
+    prop_info: Redline
+
+  - designation: L1390G
+    enabled: false
+    case: RMS-75/3840
+    prop_info: Mojave Green
+    notes:
+      - "Assembly drawing referenced on rocketry forum with 0.685 in throat for some 75/3840 loads."
+
+  - designation: L1940X
+    enabled: false
+    case: RMS-75/3840
+    prop_info: Propellant X
+
+  - designation: J350W
+    enabled: false
+    case: RMS-38/720
+    prop_info: White Lightning
+
+  - designation: J420R
+    enabled: false
+    case: RMS-38/720
+    prop_info: Redline
+
+  - designation: J570W
+    enabled: false
+    case: RMS-38/1080
+    prop_info: White Lightning
+
+  - designation: I366R
+    enabled: false
+    case: RMS-38/600
+    prop_info: Redline
+
+  - designation: I600R
+    enabled: false
+    case: RMS-38/720
+    prop_info: Redline
+
+  - designation: K695R
+    enabled: false
+    case: RMS-54/1706
+    prop_info: Redline
+
+  - designation: K1275R
+    enabled: false
+    case: RMS-54/2560
+    prop_info: Redline
+
+  - designation: K550W
+    enabled: false
+    case: RMS-54/1706
+    prop_info: White Lightning
+
+  - designation: K2050ST
+    enabled: false
+    case: RMS-54/2560
+    prop_info: Super Thunder
+
+  - designation: M1297W
+    enabled: false
+    case: RMS-75/5120
+    prop_info: White Lightning
+
+  - designation: M1780NT
+    enabled: false
+    case: RMS-75/5120
+    prop_info: Warp 9
+
+  - designation: M2500T
+    enabled: false
+    case: RMS-98/10240
+    prop_info: Blue Thunder
+
+  - designation: L952W
+    enabled: false
+    case: RMS-98/5120
+    prop_info: White Lightning
+
+  - designation: L1500T
+    enabled: false
+    case: RMS-98/5120
+    prop_info: Blue Thunder
+
+  - designation: H999N
+    enabled: false
+    notes:
+      - "Skip until confirmed single-throat BATES (not Medusa / exotic)."
+
+  - designation: J800T
+    enabled: false
+    notes:
+      - "Often Medusa — keep disabled for single-throat-only v1."
