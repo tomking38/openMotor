@@ -14,9 +14,9 @@ Workflow per motor
     5. Write CSV/JSON + overlay plots; summary scatter plots across motors
 
 Examples (from repo root, with PYTHONPATH=. or an editable install)
-    python fit_erosion.py --smoke
-    python fit_erosion.py --motors L1520T,K1103X
-    python fit_erosion.py --all-enabled
+    python fit_erosion.py                 # all enabled motors in motors.yaml
+    python fit_erosion.py --smoke         # only test_set (L1520T, K1103X)
+    python fit_erosion.py --motors J570W,J510W
 """
 
 from __future__ import annotations
@@ -77,8 +77,9 @@ def process_motor(
     entry = enrich_from_pdfs(entry, cache_dir)
     if not geometry_complete(entry):
         raise ValueError(
-            "Incomplete geometry for {} (need grain count/OD/length/core and nozzle throat/exit). "
-            "Fill erosion_fit/motors.yaml or provide parseable assembly/nozzle PDFs.".format(des)
+            "Incomplete geometry for {} (need grain count/OD/length/core and "
+            "nozzle throat/exit/throat_length). Fill erosion_fit/motors.yaml or "
+            "re-run python -m erosion_fit.build_geometry.".format(des)
         )
 
     si = motor_to_si(entry, defaults)
@@ -93,8 +94,10 @@ def process_motor(
         )
     )
     print(
-        "  nozzle: throat={:.3f} in exit={:.3f} in".format(
-            entry["nozzle"]["throat_in"], entry["nozzle"]["exit_in"]
+        "  nozzle: throat={:.3f} in exit={:.3f} in Lt={:.4f} in".format(
+            entry["nozzle"]["throat_in"],
+            entry["nozzle"]["exit_in"],
+            float(entry["nozzle"].get("throat_length_in") or 0.0),
         )
     )
 
@@ -202,9 +205,13 @@ def main(argv: List[str] | None = None) -> int:
     ap.add_argument("--catalog", default=os.path.join(_ROOT, "erosion_fit", "motors.yaml"))
     ap.add_argument("--out", default="erosion_fit_results")
     ap.add_argument("--cache", default="erosion_fit_cache")
-    ap.add_argument("--motors", help="Comma-separated designations (default: catalog selection)")
-    ap.add_argument("--smoke", action="store_true", help="Only motors marked test_set: true")
-    ap.add_argument("--all-enabled", action="store_true", help="All enabled motors in the catalog")
+    ap.add_argument("--motors", help="Comma-separated designations (default: all enabled)")
+    ap.add_argument("--smoke", action="store_true", help="Only motors marked test_set: true (quick check)")
+    ap.add_argument(
+        "--all-enabled",
+        action="store_true",
+        help="All enabled motors (default when --smoke/--motors omitted; kept for compatibility)",
+    )
     ap.add_argument("--weights", default="rmse=1,impulse=0.5,burn_time=0.5,peak=0.25")
     ap.add_argument("--coeff-max", type=float, default=5e-8, help="Upper bound for erosionCoeff (m/(s·Pa))")
     ap.add_argument("--timestep", type=float, default=0.001, help="IB sim timestep (s); default 1 ms for faster fits")
@@ -213,11 +220,18 @@ def main(argv: List[str] | None = None) -> int:
     catalog = load_catalog(args.catalog)
     defaults = catalog.get("defaults") or {}
     names = [s.strip() for s in args.motors.split(",")] if args.motors else None
-    test_only = args.smoke or (not args.all_enabled and names is None)
+    # Default = every enabled motor. --smoke limits to test_set. --motors wins when given.
+    test_only = bool(args.smoke) and names is None
     motors = select_motors(catalog, names=names, test_set_only=test_only)
     if not motors:
-        print("No motors selected. Use --smoke, --motors, or --all-enabled / enable entries in motors.yaml")
+        print("No motors selected. Enable entries in motors.yaml, or pass --motors / --smoke")
         return 1
+    print(
+        "Selected {} motor(s){}".format(
+            len(motors),
+            " (test_set / --smoke)" if test_only else (" (" + ",".join(names) + ")" if names else " (all enabled)"),
+        )
+    )
 
     weights = _parse_weights(args.weights)
     os.makedirs(args.out, exist_ok=True)

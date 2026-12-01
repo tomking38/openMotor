@@ -16,9 +16,9 @@ Hump / igniter features in `motorlib/` stay intact for the GUI.
 From the repo root (deps installed, `PYTHONPATH=.` or editable install):
 
 ```bash
-python fit_erosion.py --smoke
-python fit_erosion.py --motors L1520T,K1103X
-python fit_erosion.py --all-enabled
+python fit_erosion.py                 # all enabled motors (~59)
+python fit_erosion.py --smoke         # only test_set pair
+python fit_erosion.py --motors J570W,H220T
 ```
 
 Outputs land in `erosion_fit_results/` (gitignored). Drawing downloads cache in `erosion_fit_cache/`.
