@@ -25,11 +25,15 @@ Outputs land in `erosion_fit_results/` (gitignored). Drawing downloads cache in 
 
 ## Expanding the motor list
 
-Edit `motors.yaml`:
+`motors.yaml` lists **~200 AeroTech reload designations** from thrustcurve.org (18–98 mm). Only motors with complete grain/nozzle geometry are `enabled: true` (currently the smoke-test pair). Everything else is stubbed with empty `grains` / `nozzle` fields.
 
-- Set `enabled: true` once grain count / OD / length / core and nozzle throat / exit are known
+To enable more:
+
+- Fill `grains.count`, `od_in`, `length_in`, `core_in` and `nozzle.throat_in`, `exit_in` (inches)
+- Or set `assembly_pdf` / `nozzle_pdf` (RCS CDN filename) and let the PDF enricher fill what it can
+- Set `enabled: true`
 - Prefer RCS assembly drawing filenames under the store CDN (`…/myimages/<file>.pdf`); Wayback is used if the CDN is unreachable
-- Keep Medusa / multi-throat motors disabled for this single-throat BATES v1
+- Keep `likely_medusa: true` motors disabled until a single-throat drawing is confirmed
 
 ## Notes
 

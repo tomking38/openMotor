@@ -1,179 +1,4066 @@
-# AeroTech / RCS single-throat BATES motors for erosion fitting.
-# Geometry fields are inches unless noted. Leave null to try PDF parsing.
+# AeroTech / RCS reload motors for erosion fitting (from thrustcurve.org).
+# Geometry fields are inches unless noted.
 #
-# enabled:false skips the motor until geometry is complete.
-# test_set:true motors are used by --smoke / default first pass.
-
+# enabled:true  → geometry complete enough to simulate/fit
+# enabled:false → listed for expansion; fill grains/nozzle (or assembly_pdf) then enable
+# test_set:true → included by `python fit_erosion.py --smoke`
+#
+# v1 fitter assumes single-throat BATES. Entries flagged likely_medusa stay disabled
+# until a single-throat drawing is confirmed.
+#
 defaults:
   manufacturer: AeroTech
-  inhibited_ends: Neither   # BATES ends burning (spacer o-rings or bonded-but-burning)
-  nozzle_efficiency: 0.90
+  inhibited_ends: Neither
+  nozzle_efficiency: 0.9
   div_half_deg: 15.0
   conv_half_deg: 60.0
-  # Prefer mfr RASP samples from thrustcurve.org
   curve_source: mfr
-
 motors:
-  # --- smoke-test pair (geometry verified from RCS drawings) ---
-  - designation: L1520T
-    enabled: true
-    test_set: true
-    case: RMS-75/3840
-    prop_info: Blue Thunder
-    assembly_pdf: 75-3840_l1520t-p_assy_1648848775633.pdf
-    # eurospace mirror used when CDN fails:
-    assembly_pdf_url: https://eurospacetechnology.com/index.php?controller=attachment&id_attachment=17
-    nozzle_pdf: rcs_01770_nozzle_dwg.pdf
-    grains:
-      count: 3
-      od_in: 2.557
-      length_in: 5.188
-      core_in: 0.875
-    nozzle:
-      throat_in: 0.719          # 01770-5 DT drilled
-      exit_in: 1.875
-      throat_length_in: 0.188
-      div_half_deg: 15.0
-      conv_half_deg: 60.0
-      part_number: "01770-5"
-
-  - designation: K1103X
-    enabled: true
-    test_set: true
-    case: RMS-54/1706
-    prop_info: Propellant X
-    assembly_pdf: 54-1706_k1103x-14a_assy_1648847869302.pdf
-    grains:
-      count: 4
-      od_in: 1.87
-      length_in: 3.285
-      # Core not printed on assy BOM; 0.875" matches propellant mass vs PX density (~807 g vs ~830 g cert).
-      core_in: 0.875
-    nozzle:
-      throat_in: 0.615          # 01670-3 DT drilled
-      exit_in: 1.250            # typical large 54 mm RCS single-throat exit (confirm with 01670 drawing)
-      throat_length_in: null    # falls back to 0.35 * throat
-      div_half_deg: 15.0
-      conv_half_deg: 60.0
-      part_number: "01670-3"
-    notes:
-      - "K1103X often has no grain spacer o-rings; ends still modeled as uninhibited."
-
-  # --- expanded catalog: designations + drawing hints; fill geometry as PDFs are parsed ---
-  - designation: K1000T
-    enabled: false
-    case: RMS-75/2560
-    prop_info: Blue Thunder
-    assembly_pdf: null
-
-  - designation: K560W
-    enabled: false
-    case: RMS-75/2560
-    prop_info: White Lightning
-
-  - designation: K780R
-    enabled: false
-    case: RMS-75/2560
-    prop_info: Redline
-
-  - designation: L850W
-    enabled: false
-    case: RMS-75/3840
-    prop_info: White Lightning
-
-  - designation: L1150R
-    enabled: false
-    case: RMS-75/3840
-    prop_info: Redline
-
-  - designation: L1390G
-    enabled: false
-    case: RMS-75/3840
-    prop_info: Mojave Green
-    notes:
-      - "Assembly drawing referenced on rocketry forum with 0.685 in throat for some 75/3840 loads."
-
-  - designation: L1940X
-    enabled: false
-    case: RMS-75/3840
-    prop_info: Propellant X
-
-  - designation: J350W
-    enabled: false
-    case: RMS-38/720
-    prop_info: White Lightning
-
-  - designation: J420R
-    enabled: false
-    case: RMS-38/720
-    prop_info: Redline
-
-  - designation: J570W
-    enabled: false
-    case: RMS-38/1080
-    prop_info: White Lightning
-
-  - designation: I366R
-    enabled: false
-    case: RMS-38/600
-    prop_info: Redline
-
-  - designation: I600R
-    enabled: false
-    case: RMS-38/720
-    prop_info: Redline
-
-  - designation: K695R
-    enabled: false
-    case: RMS-54/1706
-    prop_info: Redline
-
-  - designation: K1275R
-    enabled: false
-    case: RMS-54/2560
-    prop_info: Redline
-
-  - designation: K550W
-    enabled: false
-    case: RMS-54/1706
-    prop_info: White Lightning
-
-  - designation: K2050ST
-    enabled: false
-    case: RMS-54/2560
-    prop_info: Super Thunder
-
-  - designation: M1297W
-    enabled: false
-    case: RMS-75/5120
-    prop_info: White Lightning
-
-  - designation: M1780NT
-    enabled: false
-    case: RMS-75/5120
-    prop_info: Warp 9
-
-  - designation: M2500T
-    enabled: false
-    case: RMS-98/10240
-    prop_info: Blue Thunder
-
-  - designation: L952W
-    enabled: false
-    case: RMS-98/5120
-    prop_info: White Lightning
-
-  - designation: L1500T
-    enabled: false
-    case: RMS-98/5120
-    prop_info: Blue Thunder
-
-  - designation: H999N
-    enabled: false
-    notes:
-      - "Skip until confirmed single-throat BATES (not Medusa / exotic)."
-
-  - designation: J800T
-    enabled: false
-    notes:
-      - "Often Medusa — keep disabled for single-throat-only v1."
+- designation: L1520T
+  enabled: true
+  test_set: true
+  case: RMS-75/3840
+  prop_info: Blue Thunder
+  assembly_pdf: 75-3840_l1520t-p_assy_1648848775633.pdf
+  assembly_pdf_url: https://eurospacetechnology.com/index.php?controller=attachment&id_attachment=17
+  nozzle_pdf: rcs_01770_nozzle_dwg.pdf
+  grains:
+    count: 3
+    od_in: 2.557
+    length_in: 5.188
+    core_in: 0.875
+  nozzle:
+    throat_in: 0.719
+    exit_in: 1.875
+    throat_length_in: 0.188
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
+    part_number: 01770-5
+  thrustcurve:
+    tot_impulse_Ns: 3715.9
+    burn_time_s: 2.36
+    availability: regular
+- designation: K1103X
+  enabled: true
+  test_set: true
+  case: RMS-54/1706
+  prop_info: Propellant X
+  assembly_pdf: 54-1706_k1103x-14a_assy_1648847869302.pdf
+  grains:
+    count: 4
+    od_in: 1.87
+    length_in: 3.285
+    core_in: 0.875
+  nozzle:
+    throat_in: 0.615
+    exit_in: 1.25
+    throat_length_in: null
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
+    part_number: 01670-3
+  notes:
+  - K1103X often has no grain spacer o-rings; ends still modeled as uninhibited.
+  - Core diameter inferred from propellant mass vs PX density (~0.875 in).
+  - Exit diameter assumed from typical large 54 mm RCS single-throat nozzle; confirm with 01670 drawing.
+  thrustcurve:
+    tot_impulse_Ns: 1789
+    burn_time_s: 1.6
+    availability: regular
+- designation: C3.4T
+  enabled: false
+  case: RMS-18/20
+  prop_info: Blue Thunder
+  diameter_mm: 18
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 8.96
+    burn_time_s: 2.86
+    availability: regular
+- designation: D13W
+  enabled: false
+  case: RMS-18/20
+  prop_info: White Lightning
+  diameter_mm: 18
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 19.26
+    burn_time_s: 1.52
+    availability: regular
+- designation: D2.3T
+  enabled: false
+  case: RMS-18/20
+  prop_info: Blue Thunder
+  diameter_mm: 18
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 17.21
+    burn_time_s: 8.14
+    availability: regular
+- designation: D24T
+  enabled: false
+  case: RMS-18/20
+  prop_info: Blue Thunder
+  diameter_mm: 18
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 18.02
+    burn_time_s: 1.22
+    availability: regular
+- designation: D15T
+  enabled: false
+  case: RMS-24/40
+  prop_info: Blue Thunder
+  diameter_mm: 24
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 18.96
+    burn_time_s: 1.15
+    availability: regular
+- designation: D7-RCT
+  enabled: false
+  case: RMS-R/C-24/20-40
+  prop_info: Blue Thunder
+  diameter_mm: 24
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 18.53
+    burn_time_s: 2.87
+    availability: regular
+- designation: D9W
+  enabled: false
+  case: RMS-24/40
+  prop_info: White Lightning
+  diameter_mm: 24
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 18.76
+    burn_time_s: 1.88
+    availability: regular
+- designation: E11J
+  enabled: false
+  case: RMS-24/40
+  prop_info: Blackjack
+  diameter_mm: 24
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 32.74
+    burn_time_s: 2.83
+    availability: regular
+- designation: E12-RCJ
+  enabled: false
+  case: RMS-R/C-24/20-40
+  prop_info: Blackjack
+  diameter_mm: 24
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 34.22
+    burn_time_s: 3.05
+    availability: regular
+- designation: E18W
+  enabled: false
+  case: RMS-24/40
+  prop_info: White Lightning
+  diameter_mm: 24
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 36.54
+    burn_time_s: 2.14
+    availability: regular
+- designation: E28T
+  enabled: false
+  case: RMS-24/40
+  prop_info: Blue Thunder
+  diameter_mm: 24
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 39.69
+    burn_time_s: 1.22
+    availability: regular
+- designation: E6-RCT
+  enabled: false
+  case: RMS-R/C-24/20-40
+  prop_info: Blue Thunder
+  diameter_mm: 24
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 37.5
+    burn_time_s: 7.12
+    availability: regular
+- designation: E7-RCT
+  enabled: false
+  case: RMS-R/C-24/20-40
+  prop_info: Blue Thunder
+  diameter_mm: 24
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 29.35
+    burn_time_s: 5.43
+    availability: regular
+- designation: F12J
+  enabled: false
+  case: RMS-24/40
+  prop_info: Blackjack
+  diameter_mm: 24
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 43.2
+    burn_time_s: 2.93
+    availability: regular
+- designation: F24W
+  enabled: false
+  case: RMS-24/40
+  prop_info: White Lightning
+  diameter_mm: 24
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 47.31
+    burn_time_s: 2.13
+    availability: regular
+- designation: F35W
+  enabled: false
+  case: RMS-24/60
+  prop_info: White Lightning
+  diameter_mm: 24
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 57.1
+    burn_time_s: 1.63
+    availability: regular
+- designation: F39T
+  enabled: false
+  case: RMS-24/40
+  prop_info: Blue Thunder
+  diameter_mm: 24
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 49.66
+    burn_time_s: 1.33
+    availability: regular
+- designation: F51NT
+  enabled: false
+  case: RMS-24/60
+  prop_info: New Blue Thunder
+  diameter_mm: 24
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 55.11
+    burn_time_s: 0.99
+    availability: regular
+- designation: F62FJ
+  enabled: false
+  case: RMS-24/60
+  prop_info: Black Max
+  diameter_mm: 24
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 47.57
+    burn_time_s: 0.84
+    availability: regular
+- designation: F63R
+  enabled: false
+  case: RMS-24/60
+  prop_info: Redline
+  diameter_mm: 24
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 49.5
+    burn_time_s: 0.85
+    availability: regular
+- designation: E16W
+  enabled: false
+  case: RMS-29/40-120
+  prop_info: White Lightning
+  diameter_mm: 29
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 37.67
+    burn_time_s: 2
+    availability: regular
+- designation: E23T
+  enabled: false
+  case: RMS-29/40-120
+  prop_info: Blue Thunder
+  diameter_mm: 29
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 35.32
+    burn_time_s: 1.57
+    availability: regular
+- designation: F22J
+  enabled: false
+  case: RMS-29/40-120
+  prop_info: Blackjack
+  diameter_mm: 29
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 65
+    burn_time_s: 3.31
+    availability: regular
+- designation: F37W
+  enabled: false
+  case: RMS-29/60
+  prop_info: White Lightning
+  diameter_mm: 29
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 50.67
+    burn_time_s: 1.6
+    availability: regular
+- designation: F40W
+  enabled: false
+  case: RMS-29/40-120
+  prop_info: White Lightning
+  diameter_mm: 29
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 78.09
+    burn_time_s: 2.06
+    availability: regular
+- designation: F52T
+  enabled: false
+  case: RMS-29/40-120
+  prop_info: Blue Thunder
+  diameter_mm: 29
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 72.95
+    burn_time_s: 1.42
+    availability: regular
+- designation: F62T
+  enabled: false
+  case: RMS-29/60
+  prop_info: Blue Thunder
+  diameter_mm: 29
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 51
+    burn_time_s: 1.13
+    availability: regular
+- designation: G101T
+  enabled: false
+  case: RMS-29/100
+  prop_info: Blue Thunder
+  diameter_mm: 29
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 85
+    burn_time_s: 1
+    availability: OOP
+- designation: G104T
+  enabled: false
+  case: RMS-29/100
+  prop_info: Blue Thunder
+  diameter_mm: 29
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 81.5
+    burn_time_s: 1
+    availability: regular
+- designation: G25W
+  enabled: false
+  case: RMS-29/120
+  prop_info: White Lightning
+  diameter_mm: 29
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 117.5
+    burn_time_s: 5.3
+    availability: regular
+- designation: G33
+  enabled: false
+  case: RMS-29/40-120
+  diameter_mm: 29
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 98.39
+    burn_time_s: 3.27
+    availability: OOP
+- designation: G53FJ
+  enabled: false
+  case: RMS-29/40-120
+  prop_info: Black Max
+  diameter_mm: 29
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 90.9
+    burn_time_s: 1.71
+    availability: regular
+- designation: G54W
+  enabled: false
+  case: RMS-29/100
+  prop_info: White Lightning
+  diameter_mm: 29
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 81.05
+    burn_time_s: 1.51
+    availability: regular
+- designation: G64W
+  enabled: false
+  case: RMS-29/40-120
+  prop_info: White Lightning
+  diameter_mm: 29
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 118.8
+    burn_time_s: 2.09
+    availability: regular
+- designation: G71R
+  enabled: false
+  case: RMS-29/40-120
+  prop_info: Redline
+  diameter_mm: 29
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 107
+    burn_time_s: 1.51
+    availability: OOP
+- designation: G75J
+  enabled: false
+  case: RMS-29/180
+  prop_info: Blackjack
+  diameter_mm: 29
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 135.6
+    burn_time_s: 2.43
+    availability: regular
+- designation: G76G
+  enabled: false
+  case: RMS-29/40-120
+  prop_info: Mojave Green
+  diameter_mm: 29
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 118
+    burn_time_s: 1.5
+    availability: regular
+- designation: G77R
+  enabled: false
+  case: RMS-29/120
+  prop_info: Redline
+  diameter_mm: 29
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 105
+    burn_time_s: 1.36363636363636
+    availability: regular
+- designation: G79W
+  enabled: false
+  case: RMS-29/120
+  prop_info: White Lightning
+  diameter_mm: 29
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 108.56
+    burn_time_s: 1.42
+    availability: regular
+- designation: H128W
+  enabled: false
+  case: RMS-29/180
+  prop_info: White Lightning
+  diameter_mm: 29
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 172.9
+    burn_time_s: 1.27
+    availability: regular
+- designation: H165R
+  enabled: false
+  case: RMS-29/180
+  prop_info: Redline
+  diameter_mm: 29
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 165
+    burn_time_s: 1
+    availability: regular
+- designation: H180W
+  enabled: false
+  case: RMS-29/240
+  prop_info: White Lightning
+  diameter_mm: 29
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 217.7
+    burn_time_s: 1.3
+    availability: regular
+- designation: H210R
+  enabled: false
+  case: RMS-29/240
+  prop_info: Redline
+  diameter_mm: 29
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 215.41
+    burn_time_s: 1
+    availability: regular
+- designation: H220T
+  enabled: false
+  case: RMS-29/240
+  prop_info: Blue Thunder
+  diameter_mm: 29
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 220
+    burn_time_s: 1
+    availability: regular
+- designation: H238T
+  enabled: false
+  case: RMS-29/180
+  prop_info: Blue Thunder
+  diameter_mm: 29
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 165.5
+    burn_time_s: 0.71
+    availability: regular
+- designation: H250G
+  enabled: false
+  case: RMS-29/240
+  prop_info: Mojave Green
+  diameter_mm: 29
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 231
+    burn_time_s: 0.9
+    availability: regular
+- designation: H268R
+  enabled: false
+  case: RMS-29/360
+  prop_info: Redline
+  diameter_mm: 29
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 320
+    burn_time_s: 1.19
+    availability: regular
+- designation: H97J
+  enabled: false
+  case: RMS-29/240
+  prop_info: Blackjack
+  diameter_mm: 29
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 177.3
+    burn_time_s: 2.23
+    availability: regular
+- designation: HP-G138T
+  enabled: false
+  case: RMS-29/40-120
+  prop_info: Blue Thunder
+  diameter_mm: 29
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 157.1
+    burn_time_s: 1.14
+    availability: regular
+- designation: I200W
+  enabled: false
+  case: RMS-29/360
+  prop_info: White Lightning
+  diameter_mm: 29
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 324.5
+    burn_time_s: 1.65
+    availability: regular
+- designation: G339N
+  enabled: false
+  case: RMS-38/120
+  prop_info: Warp 9
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 108.9
+    burn_time_s: 0.35
+    availability: regular
+- designation: G61W
+  enabled: false
+  case: RMS-38/120
+  prop_info: White Lightning
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 110.5
+    burn_time_s: 2.04
+    availability: regular
+- designation: G67R
+  enabled: false
+  case: RMS-38/120
+  prop_info: Redline
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 110
+    burn_time_s: 1.64179104477612
+    availability: regular
+- designation: G69N
+  enabled: false
+  case: RMS-38/120
+  prop_info: Warp 9
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 136.7
+    burn_time_s: 1.88
+    availability: regular
+- designation: H112J
+  enabled: false
+  case: RMS-38/360
+  prop_info: Blackjack
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 261.1
+    burn_time_s: 2.92
+    availability: regular
+- designation: H123W
+  enabled: false
+  case: RMS-38/240
+  prop_info: White Lightning
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 223.6
+    burn_time_s: 1.76
+    availability: regular
+- designation: H130W
+  enabled: false
+  case: RMS-38/240
+  prop_info: White Lightning
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 210
+    burn_time_s: 1.65
+    availability: regular
+- designation: H148R
+  enabled: false
+  case: RMS-38/240
+  prop_info: Redline
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 206
+    burn_time_s: 1.39189189189189
+    availability: regular
+- designation: H170M
+  enabled: false
+  case: RMS-38/360
+  prop_info: Metalstorm
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 319.9
+    burn_time_s: 1.91
+    availability: regular
+- designation: H178DM
+  enabled: false
+  case: RMS-38/360
+  prop_info: Dark Matter
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 283
+    burn_time_s: 1.74
+    availability: regular
+- designation: H242T
+  enabled: false
+  case: RMS-38/240
+  prop_info: Blue Thunder
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 231.7
+    burn_time_s: 1.06
+    availability: regular
+- designation: H550ST
+  enabled: false
+  case: RMS-38/360
+  prop_info: Super Thunder
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 320
+    burn_time_s: 0.57
+    availability: regular
+- designation: H669N
+  enabled: false
+  case: RMS-38/240
+  prop_info: Warp 9
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 221
+    burn_time_s: 0.339
+    availability: regular
+- designation: H73J
+  enabled: false
+  case: RMS-38/240
+  prop_info: Blackjack
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 185.6
+    burn_time_s: 2.55
+    availability: regular
+- designation: H999N
+  enabled: false
+  case: RMS-38/360
+  prop_info: Warp 9
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 319.9
+    burn_time_s: 0.32022022022022
+    availability: regular
+- designation: I1299N
+  enabled: false
+  case: RMS-38/480
+  prop_info: Warp 9
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 422.95
+    burn_time_s: 0.316
+    availability: regular
+- designation: I154J
+  enabled: false
+  case: RMS-38/480
+  prop_info: Blackjack
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 378
+    burn_time_s: 2.99
+    availability: regular
+- designation: I161W
+  enabled: false
+  case: RMS-38/360
+  prop_info: White Lightning
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 328.7
+    burn_time_s: 1.82
+    availability: regular
+- designation: I180W
+  enabled: false
+  case: RMS-38/360
+  prop_info: White Lightning
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 326
+    burn_time_s: 1.8
+    availability: regular
+- designation: I195J
+  enabled: false
+  case: RMS-38/600
+  prop_info: Blackjack
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 426.1
+    burn_time_s: 2.1
+    availability: regular
+- designation: I211W
+  enabled: false
+  case: RMS-38/480
+  prop_info: White Lightning
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 441.6
+    burn_time_s: 1.72
+    availability: regular
+- designation: I218R
+  enabled: false
+  case: RMS-38/360
+  prop_info: Redline
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 319.63
+    burn_time_s: 1.51
+    availability: regular
+- designation: I225FJ
+  enabled: false
+  case: RMS-38/480
+  prop_info: Black Max
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 367.89
+    burn_time_s: 1.59
+    availability: regular
+- designation: I245G
+  enabled: false
+  case: RMS-38/360
+  prop_info: Mojave Green
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 351
+    burn_time_s: 1.4
+    availability: regular
+- designation: I284W
+  enabled: false
+  case: RMS-38/600
+  prop_info: White Lightning
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 607.3
+    burn_time_s: 1.94
+    availability: regular
+- designation: I285R
+  enabled: false
+  case: RMS-38/480
+  prop_info: Redline
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 420
+    burn_time_s: 1.47
+    availability: regular
+- designation: I300T
+  enabled: false
+  case: RMS-38/480
+  prop_info: Blue Thunder
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 426.51
+    burn_time_s: 1.42
+    availability: regular
+- designation: I305FJ
+  enabled: false
+  case: RMS-38/600
+  prop_info: Black Max
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 452.1
+    burn_time_s: 1.44
+    availability: regular
+- designation: I327DM
+  enabled: false
+  case: RMS-38/720
+  prop_info: Dark Matter
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 539
+    burn_time_s: 1.72
+    availability: regular
+- designation: I357T
+  enabled: false
+  case: RMS-38/360
+  prop_info: Blue Thunder
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 342
+    burn_time_s: 1
+    availability: regular
+- designation: I364FJ
+  enabled: false
+  case: RMS-38/720
+  prop_info: Black Max
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 570.13
+    burn_time_s: 1.52
+    availability: regular
+- designation: I366R
+  enabled: false
+  case: RMS-38/600
+  prop_info: Redline
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 539
+    burn_time_s: 1.52
+    availability: regular
+- designation: I435T
+  enabled: false
+  case: RMS-38/600
+  prop_info: Blue Thunder
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 568.9
+    burn_time_s: 1.1
+    availability: regular
+- designation: I49N
+  enabled: false
+  case: RMS-38/360
+  prop_info: Warp 9
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 383
+    burn_time_s: 7.68
+    availability: regular
+- designation: I59WN
+  enabled: false
+  case: RMS-38/480
+  prop_info: White Lightning/Warp 9
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 486
+    burn_time_s: 7.99
+    availability: regular
+- designation: I600R
+  enabled: false
+  case: RMS-38/720
+  prop_info: Redline
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 597.3
+    burn_time_s: 1.09
+    availability: regular
+- designation: J340M
+  enabled: false
+  case: RMS-38/720
+  prop_info: Metalstorm
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 651.68
+    burn_time_s: 1.836
+    availability: regular
+- designation: J350W
+  enabled: false
+  case: RMS-38/720
+  prop_info: White Lightning
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 700
+    burn_time_s: 1.5
+    availability: regular
+- designation: J350W-OLD
+  enabled: false
+  case: RMS-38/720
+  prop_info: White Lightning
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 697.4
+    burn_time_s: 1.78
+    availability: OOP
+- designation: J420R
+  enabled: false
+  case: RMS-38/720
+  prop_info: Redline
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 658
+    burn_time_s: 1.56666666666667
+    availability: regular
+- designation: J500G
+  enabled: false
+  case: RMS-38/720
+  prop_info: Mojave Green
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 723
+    burn_time_s: 1.4
+    availability: regular
+- designation: J510W
+  enabled: false
+  case: RMS-38/1320
+  prop_info: White Lightning
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 1162
+    burn_time_s: 2.27
+    availability: regular
+- designation: J520W
+  enabled: false
+  case: RMS-38/1080
+  prop_info: White Lightning
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 671.3
+    burn_time_s: 1.38
+    availability: regular
+- designation: J570W
+  enabled: false
+  case: RMS-38/1080
+  prop_info: White Lightning
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 973.1
+    burn_time_s: 1.91
+    availability: regular
+- designation: J575FJ
+  enabled: false
+  case: RMS-38/1080
+  prop_info: Black Max
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 798.116
+    burn_time_s: 1.34
+    availability: regular
+- designation: J825R
+  enabled: false
+  case: RMS-38/1080
+  prop_info: Redline
+  diameter_mm: 38
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 974.9
+    burn_time_s: 1.15
+    availability: regular
+- designation: I115W
+  enabled: false
+  case: RMS-54/426
+  prop_info: White Lightning
+  diameter_mm: 54
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 412
+    burn_time_s: 3.58260869565217
+    availability: regular
+- designation: I117FJ
+  enabled: false
+  case: RMS-54/426
+  prop_info: Black Max
+  diameter_mm: 54
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 361
+    burn_time_s: 3.1
+    availability: regular
+- designation: I170G
+  enabled: false
+  case: RMS-54/426
+  prop_info: Mojave Green
+  diameter_mm: 54
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 418.54
+    burn_time_s: 2.4
+    availability: regular
+- designation: I215R
+  enabled: false
+  case: RMS-54/426
+  prop_info: Redline
+  diameter_mm: 54
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 399
+    burn_time_s: 1.85581395348837
+    availability: regular
+- designation: I229T
+  enabled: false
+  case: RMS-54/426
+  prop_info: Blue Thunder
+  diameter_mm: 54
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 407
+    burn_time_s: 1.77729257641921
+    availability: regular
+- designation: I599N
+  enabled: false
+  case: RMS-54/426
+  prop_info: Warp 9
+  diameter_mm: 54
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 404.87
+    burn_time_s: 0.6
+    availability: regular
+- designation: J1299N
+  enabled: false
+  case: RMS-54/852
+  prop_info: Warp 9
+  diameter_mm: 54
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 843.4
+    burn_time_s: 0.653
+    availability: regular
+- designation: J135W
+  enabled: false
+  case: RMS-54/1280
+  prop_info: White Lightning
+  diameter_mm: 54
+  likely_medusa: true
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  notes:
+  - Likely Medusa / multi-throat historically — keep disabled until single-throat geometry is confirmed.
+  thrustcurve:
+    tot_impulse_Ns: 1069
+    burn_time_s: 6.83
+    availability: regular
+- designation: J1799N
+  enabled: false
+  case: RMS-54/1280
+  prop_info: Warp 9
+  diameter_mm: 54
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 1214.8
+    burn_time_s: 0.61
+    availability: regular
+- designation: J180T
+  enabled: false
+  case: RMS-54/852
+  prop_info: Blue Thunder
+  diameter_mm: 54
+  likely_medusa: true
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  notes:
+  - Likely Medusa / multi-throat historically — keep disabled until single-throat geometry is confirmed.
+  thrustcurve:
+    tot_impulse_Ns: 764
+    burn_time_s: 4.5
+    availability: regular
+- designation: J250FJ
+  enabled: false
+  case: RMS-54/852
+  prop_info: Black Max
+  diameter_mm: 54
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 731
+    burn_time_s: 2.9
+    availability: regular
+- designation: J275W
+  enabled: false
+  case: RMS-54/852
+  prop_info: White Lightning
+  diameter_mm: 54
+  likely_medusa: true
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  notes:
+  - Likely Medusa / multi-throat historically — keep disabled until single-throat geometry is confirmed.
+  thrustcurve:
+    tot_impulse_Ns: 774
+    burn_time_s: 3.3
+    availability: regular
+- designation: J315R
+  enabled: false
+  case: RMS-54/852
+  prop_info: Redline
+  diameter_mm: 54
+  likely_medusa: true
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  notes:
+  - Likely Medusa / multi-throat historically — keep disabled until single-throat geometry is confirmed.
+  thrustcurve:
+    tot_impulse_Ns: 763.3
+    burn_time_s: 2.4231746031746
+    availability: regular
+- designation: J401FJ
+  enabled: false
+  case: RMS-54/1280
+  prop_info: Black Max
+  diameter_mm: 54
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 1115.38
+    burn_time_s: 2.8
+    availability: regular
+- designation: J415W
+  enabled: false
+  case: RMS-54/1280
+  prop_info: White Lightning
+  diameter_mm: 54
+  likely_medusa: true
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  notes:
+  - Likely Medusa / multi-throat historically — keep disabled until single-throat geometry is confirmed.
+  thrustcurve:
+    tot_impulse_Ns: 1231.7
+    burn_time_s: 2.88
+    availability: regular
+- designation: J460T
+  enabled: false
+  case: RMS-54/852
+  prop_info: Blue Thunder
+  diameter_mm: 54
+  likely_medusa: true
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  notes:
+  - Likely Medusa / multi-throat historically — keep disabled until single-throat geometry is confirmed.
+  thrustcurve:
+    tot_impulse_Ns: 805.5
+    burn_time_s: 1.81
+    availability: regular
+- designation: J540R
+  enabled: false
+  case: RMS-54/1280
+  prop_info: Redline
+  diameter_mm: 54
+  likely_medusa: true
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  notes:
+  - Likely Medusa / multi-throat historically — keep disabled until single-throat geometry is confirmed.
+  thrustcurve:
+    tot_impulse_Ns: 1161
+    burn_time_s: 2.15
+    availability: regular
+- designation: J550ST-14
+  enabled: false
+  case: RMS-54/852
+  prop_info: Super Thunder
+  diameter_mm: 54
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 732
+    burn_time_s: 1.31
+    availability: regular
+- designation: J615ST-20A
+  enabled: false
+  case: RMS-54/852
+  prop_info: Super Thunder
+  diameter_mm: 54
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 745.45
+    burn_time_s: 1.2
+    availability: regular
+- designation: J800T
+  enabled: false
+  case: RMS-54/1280
+  prop_info: Blue Thunder
+  diameter_mm: 54
+  likely_medusa: true
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  notes:
+  - Likely Medusa / multi-throat historically — keep disabled until single-throat geometry is confirmed.
+  thrustcurve:
+    tot_impulse_Ns: 1229.11
+    burn_time_s: 1.76
+    availability: regular
+- designation: J90W
+  enabled: false
+  case: RMS-54/852
+  prop_info: White Lightning
+  diameter_mm: 54
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 707
+    burn_time_s: 6.85
+    availability: regular
+- designation: J99N
+  enabled: false
+  case: RMS-54/852
+  prop_info: Warp 9
+  diameter_mm: 54
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 945.2
+    burn_time_s: 10.2
+    availability: regular
+- designation: K1050W
+  enabled: false
+  case: RMS-54/2800
+  prop_info: White Lightning
+  diameter_mm: 54
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 2426.35
+    burn_time_s: 2.14
+    availability: regular
+- designation: K1100T
+  enabled: false
+  case: RMS-54/1706
+  prop_info: Blue Thunder
+  diameter_mm: 54
+  likely_medusa: true
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  notes:
+  - Likely Medusa / multi-throat historically — keep disabled until single-throat geometry is confirmed.
+  thrustcurve:
+    tot_impulse_Ns: 1472
+    burn_time_s: 1.61
+    availability: regular
+- designation: K1275R
+  enabled: false
+  case: RMS-54/2560
+  prop_info: Redline
+  diameter_mm: 54
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 2224.9
+    burn_time_s: 1.75
+    availability: regular
+- designation: K185W
+  enabled: false
+  case: RMS-54/1706
+  prop_info: White Lightning
+  diameter_mm: 54
+  likely_medusa: true
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  notes:
+  - Likely Medusa / multi-throat historically — keep disabled until single-throat geometry is confirmed.
+  thrustcurve:
+    tot_impulse_Ns: 1417.2
+    burn_time_s: 6.87
+    availability: regular
+- designation: K2050ST
+  enabled: false
+  case: RMS-54/1706
+  prop_info: Super Thunder
+  diameter_mm: 54
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 1384
+    burn_time_s: 0.73
+    availability: regular
+- designation: K270W
+  enabled: false
+  case: RMS-54/2560
+  prop_info: White Lightning
+  diameter_mm: 54
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 1967.955
+    burn_time_s: 7.87
+    availability: regular
+- designation: K375NW
+  enabled: false
+  case: RMS-54/2560
+  prop_info: White Lightning/Warp 9
+  diameter_mm: 54
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 2228.14
+    burn_time_s: 5.78
+    availability: regular
+- designation: K456DM
+  enabled: false
+  case: RMS-54/1706
+  prop_info: Dark Matter
+  diameter_mm: 54
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 1281
+    burn_time_s: 2.89
+    availability: regular
+- designation: K480W
+  enabled: false
+  case: RMS-54/2560
+  prop_info: White Lightning
+  diameter_mm: 54
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 2273.26
+    burn_time_s: 4.26
+    availability: regular
+- designation: K513FJ
+  enabled: false
+  case: RMS-54/1706
+  prop_info: Black Max
+  diameter_mm: 54
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 1496.27
+    burn_time_s: 2.79
+    availability: regular
+- designation: K540M
+  enabled: false
+  case: RMS-54/1706
+  prop_info: Metalstorm
+  diameter_mm: 54
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 1596.33
+    burn_time_s: 2.85
+    availability: regular
+- designation: K550W
+  enabled: false
+  case: RMS-54/1706
+  prop_info: White Lightning
+  diameter_mm: 54
+  likely_medusa: true
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  notes:
+  - Likely Medusa / multi-throat historically — keep disabled until single-throat geometry is confirmed.
+  thrustcurve:
+    tot_impulse_Ns: 1539.118
+    burn_time_s: 3.879
+    availability: regular
+- designation: K695R
+  enabled: false
+  case: RMS-54/1706
+  prop_info: Redline
+  diameter_mm: 54
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 1514
+    burn_time_s: 2.17841726618705
+    availability: regular
+- designation: K700W
+  enabled: false
+  case: RMS-54/2560
+  prop_info: White Lightning
+  diameter_mm: 54
+  likely_medusa: true
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  notes:
+  - Likely Medusa / multi-throat historically — keep disabled until single-throat geometry is confirmed.
+  thrustcurve:
+    tot_impulse_Ns: 2261
+    burn_time_s: 3.51
+    availability: regular
+- designation: K805G
+  enabled: false
+  case: RMS-54/1706
+  prop_info: Mojave Green
+  diameter_mm: 54
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 1762
+    burn_time_s: 2.2
+    availability: regular
+- designation: K828FJ
+  enabled: false
+  case: RMS-54/2560
+  prop_info: Black Max
+  diameter_mm: 54
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 2120
+    burn_time_s: 2.5
+    availability: regular
+- designation: K990DM
+  enabled: false
+  case: RMS-54/2800
+  prop_info: Dark Matter
+  diameter_mm: 54
+  likely_medusa: true
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  notes:
+  - Likely Medusa / multi-throat historically — keep disabled until single-throat geometry is confirmed.
+  thrustcurve:
+    tot_impulse_Ns: 1867
+    burn_time_s: 2.04
+    availability: regular
+- designation: L1090W
+  enabled: false
+  case: RMS-54/2800
+  prop_info: White Lightning
+  diameter_mm: 54
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 2671
+    burn_time_s: 2.45
+    availability: regular
+- designation: K1000T
+  enabled: false
+  case: RMS-75/2560
+  prop_info: Blue Thunder
+  diameter_mm: 75
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 2511.5
+    burn_time_s: 2.35
+    availability: regular
+- designation: K1499N
+  enabled: false
+  case: RMS-75/1280
+  prop_info: Warp 9
+  diameter_mm: 75
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 1321.7
+    burn_time_s: 0.88
+    availability: regular
+- designation: K1800ST-P
+  enabled: false
+  case: RMS-75/2560
+  prop_info: Super Thunder
+  diameter_mm: 75
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 2443.7
+    burn_time_s: 1.37
+    availability: regular
+- designation: K560W
+  enabled: false
+  case: RMS-75/2560
+  prop_info: White Lightning
+  diameter_mm: 75
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 2417
+    burn_time_s: 4.09
+    availability: regular
+- designation: K750ST
+  enabled: false
+  case: RMS-75/1280
+  prop_info: Super Thunder
+  diameter_mm: 75
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 1298.73
+    burn_time_s: 1.74
+    availability: regular
+- designation: K780R
+  enabled: false
+  case: RMS-75/2560
+  prop_info: Redline
+  diameter_mm: 75
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 2371
+    burn_time_s: 2.98
+    availability: regular
+- designation: L1040DM
+  enabled: false
+  case: RMS-75/5120
+  prop_info: Dark Matter
+  diameter_mm: 75
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 3769
+    burn_time_s: 3.79
+    availability: regular
+- designation: L1120W
+  enabled: false
+  case: RMS-75/5120
+  prop_info: White Lightning
+  diameter_mm: 75
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 4947
+    burn_time_s: 4.43
+    availability: OOP
+- designation: L1150R
+  enabled: false
+  case: RMS-75/3840
+  prop_info: Redline
+  diameter_mm: 75
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 3517
+    burn_time_s: 3.07
+    availability: regular
+- designation: L1170FJ
+  enabled: false
+  case: RMS-75/5120
+  prop_info: Black Max
+  diameter_mm: 75
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 4232
+    burn_time_s: 3.7
+    availability: regular
+- designation: L1250DM
+  enabled: false
+  case: RMS-75/6400
+  prop_info: Dark Matter
+  diameter_mm: 75
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 4374
+    burn_time_s: 3.7
+    availability: regular
+- designation: L1256WS
+  enabled: false
+  case: RMS-75/3840
+  prop_info: Super White Lightning
+  diameter_mm: 75
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 3784.98
+    burn_time_s: 3.01
+    availability: regular
+- designation: L1365M
+  enabled: false
+  case: RMS-75/5120
+  prop_info: Metalstorm
+  diameter_mm: 75
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 4780
+    burn_time_s: 3.5
+    availability: regular
+- designation: L1390G
+  enabled: false
+  case: RMS-75/3840
+  prop_info: Mojave Green
+  diameter_mm: 75
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 3949
+    burn_time_s: 2.63
+    availability: regular
+- designation: L1420R
+  enabled: false
+  case: RMS-75/5120
+  prop_info: Redline
+  diameter_mm: 75
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 4603
+    burn_time_s: 3.24
+    availability: regular
+- designation: L1940X
+  enabled: false
+  case: RMS-75/3840
+  prop_info: Propellant X
+  diameter_mm: 75
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 4329.2
+    burn_time_s: 2.23
+    availability: regular
+- designation: L2200G
+  enabled: false
+  case: RMS-75/5120
+  prop_info: Mojave Green
+  diameter_mm: 75
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 5104
+    burn_time_s: 2.32
+    availability: regular
+- designation: L2775ST-PS
+  enabled: false
+  case: RMS-75/3840
+  prop_info: Super Thunder
+  diameter_mm: 75
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 3149.9
+    burn_time_s: 1.14
+    availability: regular
+- designation: L850W
+  enabled: false
+  case: RMS-75/3840
+  prop_info: White Lightning
+  diameter_mm: 75
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 3646.2
+    burn_time_s: 4.42
+    availability: regular
+- designation: L900DM
+  enabled: false
+  case: RMS-75/5120
+  prop_info: Dark Matter
+  diameter_mm: 75
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 3868
+    burn_time_s: 4.4
+    availability: regular
+- designation: M1297W
+  enabled: false
+  case: RMS-75/5120
+  prop_info: White Lightning
+  diameter_mm: 75
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 5416.6
+    burn_time_s: 4.17
+    availability: regular
+- designation: M1315W
+  enabled: false
+  case: RMS-75/6400
+  prop_info: White Lightning
+  diameter_mm: 75
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 6713.5
+    burn_time_s: 5.4
+    availability: regular
+- designation: M1500G
+  enabled: false
+  case: RMS-75/5120
+  prop_info: Mojave Green
+  diameter_mm: 75
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 5220
+    burn_time_s: 3.46
+    availability: regular
+- designation: M1550R
+  enabled: false
+  case: RMS-75/6400
+  prop_info: Redline
+  diameter_mm: 75
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 5600
+    burn_time_s: 3
+    availability: regular
+- designation: M1780NT
+  enabled: false
+  case: RMS-75/5120
+  prop_info: New Blue Thunder
+  diameter_mm: 75
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 5783
+    burn_time_s: 3.1
+    availability: regular
+- designation: M1850W
+  enabled: false
+  case: RMS-75/7680
+  prop_info: White Lightning
+  diameter_mm: 75
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 7658.6
+    burn_time_s: 4.01
+    availability: regular
+- designation: M2030G-P
+  enabled: false
+  case: RMS-75/5120
+  prop_info: Mojave Green
+  diameter_mm: 75
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 5485
+    burn_time_s: 2.6
+    availability: OOP
+- designation: M2050X-P
+  enabled: false
+  case: RMS-75/5120
+  prop_info: Propellant X
+  diameter_mm: 75
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 5493.35
+    burn_time_s: 2.7
+    availability: regular
+- designation: M2225WS
+  enabled: false
+  case: RMS-75/5120
+  prop_info: Super White Lightning
+  diameter_mm: 75
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 5205
+    burn_time_s: 2.32
+    availability: regular
+- designation: M650W
+  enabled: false
+  case: RMS-75/6400
+  prop_info: White Lightning
+  diameter_mm: 75
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 5964
+    burn_time_s: 9.13
+    availability: regular
+- designation: M685W
+  enabled: false
+  case: RMS-75/7680
+  prop_info: White Lightning
+  diameter_mm: 75
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 7561
+    burn_time_s: 11.5
+    availability: regular
+- designation: N2700W-PS
+  enabled: false
+  case: RMS-75/10240
+  prop_info: White Lightning
+  diameter_mm: 75
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 10637
+    burn_time_s: 3.8
+    availability: regular
+- designation: K1999N
+  enabled: false
+  case: RMS-98/2560
+  prop_info: Warp 9
+  diameter_mm: 98
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 2540
+    burn_time_s: 1.34
+    availability: regular
+- designation: K458W
+  enabled: false
+  case: RMS-98/2560
+  prop_info: White Lightning
+  diameter_mm: 98
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 2464.6
+    burn_time_s: 6
+    availability: regular
+- designation: K650T
+  enabled: false
+  case: RMS-98/2560
+  prop_info: Blue Thunder
+  diameter_mm: 98
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 2405.7
+    burn_time_s: 3.67
+    availability: regular
+- designation: K680R
+  enabled: false
+  case: RMS-98/2560
+  prop_info: Redline
+  diameter_mm: 98
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 2358
+    burn_time_s: 3.49
+    availability: regular
+- designation: L1300R
+  enabled: false
+  case: RMS-98/5120
+  prop_info: Redline
+  diameter_mm: 98
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 4567
+    burn_time_s: 3.51307692307692
+    availability: regular
+- designation: L1500T
+  enabled: false
+  case: RMS-98/5120
+  prop_info: Blue Thunder
+  diameter_mm: 98
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 5089.3
+    burn_time_s: 3.47
+    availability: regular
+- designation: L2500ST
+  enabled: false
+  case: RMS-98/5120
+  prop_info: Super Thunder
+  diameter_mm: 98
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 4668
+    burn_time_s: 1.86
+    availability: regular
+- designation: L339N
+  enabled: false
+  case: RMS-98/2560
+  prop_info: Warp 9
+  diameter_mm: 98
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 3042.9
+    burn_time_s: 8.82
+    availability: regular
+- designation: L400W
+  enabled: false
+  case: RMS-98/5120
+  prop_info: White Lightning
+  diameter_mm: 98
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 4641.58
+    burn_time_s: 12.24
+    availability: regular
+- designation: L952W
+  enabled: false
+  case: RMS-98/5120
+  prop_info: White Lightning
+  diameter_mm: 98
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 4656
+    burn_time_s: 6.15
+    availability: regular
+- designation: M1075DM
+  enabled: false
+  case: RMS-98/7680
+  prop_info: Dark Matter
+  diameter_mm: 98
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 5571
+    burn_time_s: 5.2
+    availability: regular
+- designation: M1305M
+  enabled: false
+  case: RMS-98/7680
+  prop_info: Metalstorm
+  diameter_mm: 98
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 6891
+    burn_time_s: 4.8
+    availability: regular
+- designation: M1419W
+  enabled: false
+  case: RMS-98/7680
+  prop_info: White Lightning
+  diameter_mm: 98
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 7755.5
+    burn_time_s: 7.1
+    availability: regular
+- designation: M1600R
+  enabled: false
+  case: RMS-98/7680
+  prop_info: Redline
+  diameter_mm: 98
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 7084
+    burn_time_s: 4
+    availability: regular
+- designation: M1800FJ
+  enabled: false
+  case: RMS-98/10240
+  prop_info: Black Max
+  diameter_mm: 98
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 8207.7
+    burn_time_s: 4.5
+    availability: regular
+- designation: M1845NT
+  enabled: false
+  case: RMS-98/7680
+  prop_info: Blue Thunder
+  diameter_mm: 98
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 8307
+    burn_time_s: 4.43
+    availability: regular
+- designation: M1939W
+  enabled: false
+  case: RMS-98/10240
+  prop_info: White Lightning
+  diameter_mm: 98
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 10481.5
+    burn_time_s: 6.2
+    availability: regular
+- designation: M2000R
+  enabled: false
+  case: RMS-98/10240
+  prop_info: Redline
+  diameter_mm: 98
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 9218
+    burn_time_s: 4
+    availability: regular
+- designation: M2100G
+  enabled: false
+  case: RMS-98/7680
+  prop_info: Mojave Green
+  diameter_mm: 98
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 7802
+    burn_time_s: 3.7
+    availability: regular
+- designation: M2400T
+  enabled: false
+  case: RMS-98/7680
+  prop_info: Blue Thunder
+  diameter_mm: 98
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 7716.5
+    burn_time_s: 3.2
+    availability: regular
+- designation: M2500T
+  enabled: false
+  case: RMS-98/10240
+  prop_info: Blue Thunder
+  diameter_mm: 98
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 9671
+    burn_time_s: 3.85
+    availability: regular
+- designation: M4500ST
+  enabled: false
+  case: RMS-98/7680
+  prop_info: Super Thunder
+  diameter_mm: 98
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 7301
+    burn_time_s: 1.6
+    availability: regular
+- designation: M6000ST
+  enabled: false
+  case: RMS-98/10240
+  prop_info: Super Thunder
+  diameter_mm: 98
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 8247.1
+    burn_time_s: 1.38
+    availability: regular
+- designation: M750W
+  enabled: false
+  case: RMS-98/10240
+  prop_info: White Lightning
+  diameter_mm: 98
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 9325
+    burn_time_s: 12.65
+    availability: regular
+- designation: N1000W
+  enabled: false
+  case: RMS-98/15360
+  prop_info: White Lightning
+  diameter_mm: 98
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 14126
+    burn_time_s: 13.05
+    availability: regular
+- designation: N2000W
+  enabled: false
+  case: RMS-98/15360
+  prop_info: White Lightning
+  diameter_mm: 98
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 13347.1
+    burn_time_s: 6.9
+    availability: regular
+- designation: N2220DM
+  enabled: false
+  case: RMS-98/15360
+  prop_info: Dark Matter
+  diameter_mm: 98
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 10657
+    burn_time_s: 5.4
+    availability: regular
+- designation: N3300R
+  enabled: false
+  case: RMS-98/15360
+  prop_info: Redline
+  diameter_mm: 98
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 14041
+    burn_time_s: 4.37
+    availability: regular
+- designation: N4000W-PS
+  enabled: false
+  case: RMS-98/20480
+  prop_info: White Lightning
+  diameter_mm: 98
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 18183.8
+    burn_time_s: 4.65
+    availability: regular
+- designation: N4800T
+  enabled: false
+  case: RMS-98/18000
+  prop_info: Blue Thunder
+  diameter_mm: 98
+  assembly_pdf: null
+  grains:
+    count: null
+    od_in: null
+    length_in: null
+    core_in: null
+  nozzle:
+    throat_in: null
+    exit_in: null
+    throat_length_in: null
+    part_number: null
+  thrustcurve:
+    tot_impulse_Ns: 19361
+    burn_time_s: 4.44
+    availability: OOP
