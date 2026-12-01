@@ -21,21 +21,27 @@ _CDN = "https://d11fdyfhxcs9cr.cloudfront.net/templates/170652/myimages"
 
 # Typical single-throat exit diameters (inches) by nozzle PN family (blank base).
 _EXIT_BY_PN_FAMILY: Dict[str, float] = {
-    "01300": 0.438,
-    "01350": 0.500,
-    "01400": 0.562,
-    "01450": 0.625,
-    "01500": 0.688,
-    "01550": 0.812,  # 38 mm L2 / NEW L2 family
-    "01650": 1.000,
-    "01670": 1.250,  # 54 mm HP
-    "01700": 1.250,  # 54 mm
-    "01750": 1.500,  # 75 mm (often Medusa blanks — verify)
-    "01770": 1.875,  # 75 mm HP single-throat
-    "01800": 2.250,  # 98 mm class
-    "01850": 2.250,
-    "03035": 1.875,  # 75 mm HP variants
-    "03040": 2.250,
+    "01000": 0.188,
+    "01050": 0.272,
+    "01100": 0.190,
+    "01250": 0.313,
+    "01300": 0.313,
+    "01350": 0.375,
+    "01400": 0.438,
+    "01450": 0.313,  # G45/F60 detail drawing
+    "01500": 0.438,  # F60/G80 class (catalog)
+    "01550": 0.688,  # L2 NEW STYLE detail drawing
+    "01650": 0.812,  # 54 mm hybrid detail
+    "01670": 1.250,  # 54 mm HP detail
+    "01700": 1.250,
+    "01750": 1.500,  # Medusa blanks — verify
+    "01770": 1.875,  # 75 mm HP detail
+    "01780": 1.250,  # 75 mm HP small detail
+    "01800": 2.737,  # 98 mm full-size catalog blank
+    "01850": 2.737,
+    "03000": 0.812,
+    "03035": 1.875,  # alias of 01770
+    "03040": 2.737,
 }
 
 # Fallback exit by motor case diameter (mm) when PN family unknown.
@@ -367,26 +373,23 @@ def parse_assembly_pdf(path: str) -> ParsedGeometry:
 
 
 def parse_nozzle_pdf(path: str, geom: Optional[ParsedGeometry] = None) -> ParsedGeometry:
-    """Augment geometry from a nozzle detail drawing (e.g. rcs_01770_nozzle_dwg.pdf)."""
+    """Augment geometry from an RCS single-throat nozzle detail drawing."""
+    from .nozzles import parse_nozzle_detail_pdf
+
     g = geom or ParsedGeometry(source=path)
-    text = _pdf_text(path)
-    if re.search(r"\b1\.875\s*DIA\b", text):
-        g.exit_in = 1.875
-    if re.search(r"\b1\.250\s*DIA\b", text):
-        g.exit_in = 1.250
-    if re.search(r"\b2\.250\s*DIA\b", text):
-        g.exit_in = 2.250
-    if re.search(r"\(0\.188\)", text):
-        g.throat_length_in = 0.188
-    angles = [float(a) for a in _ANGLE_RE.findall(text)]
-    if 30.0 in angles:
-        g.div_half_deg = 15.0
-    if 120.0 in angles:
-        g.conv_half_deg = 60.0
+    blank = parse_nozzle_detail_pdf(path)
+    if blank.exit_in is not None:
+        g.exit_in = blank.exit_in
+    if blank.throat_length_in is not None:
+        g.throat_length_in = blank.throat_length_in
+    g.div_half_deg = blank.div_half_deg
+    g.conv_half_deg = blank.conv_half_deg
+    if blank.family and not g.nozzle_pn:
+        g.nozzle_pn = blank.family
     g.notes.append(f"parsed nozzle detail {os.path.basename(path)}")
+    g.notes.extend(blank.notes)
     g.source = path
     return g
-
 
 def inch_to_m(value_in: float) -> float:
     return value_in * INCH

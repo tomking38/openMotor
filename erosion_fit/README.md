@@ -31,11 +31,17 @@ Outputs land in `erosion_fit_results/` (gitignored). Drawing downloads cache in 
 python -m erosion_fit.build_geometry
 ```
 
-That parser extracts grain OD/length/core and drilled throat diameters from the BOM text, infers grain count from liner length, snaps missing cores from thrustcurve.org propellant mass + built-in density, and applies exit-diameter defaults by nozzle PN family / case diameter. Motors become `enabled: true` only when grains + throat + exit are complete and not flagged `likely_medusa`.
+That parser extracts grain OD/length/core and drilled throat diameters from the BOM text, infers grain count from liner length, snaps missing cores from thrustcurve.org propellant mass + built-in density, then fully defines the nozzle from the RCS **Single-Throat Nozzles** detail drawings (cached under `erosion_fit_cache/nozzles/`):
+
+- exit diameter, divergent/convergent half-angles, molded blank throat `D0` and land `L0`
+- drilled cylindrical throat length via
+  `L = max(0, L0 − (D−D0)/2 · (1/tan α_div + 1/tan α_conv))`
+
+Motors become `enabled: true` only when grains + throat + exit + throat length are complete and not flagged `likely_medusa`.
 
 Remaining `enabled: false` entries are usually missing a public assembly PDF, list an undrilled nozzle (no throat on the sheet), or use a Medusa multi-throat blank (`01750-*`).
 
-To enable more by hand: fill `grains.*` and `nozzle.throat_in` / `exit_in` (inches), or add an `assembly_pdf_url` and re-run `build_geometry`.
+To enable more by hand: fill `grains.*` and `nozzle.throat_in` / `exit_in` / `throat_length_in` (inches), or add an `assembly_pdf_url` / nozzle PDF and re-run `build_geometry`.
 
 ## Notes
 

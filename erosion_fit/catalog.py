@@ -38,7 +38,7 @@ def select_motors(
 def geometry_complete(motor: Dict[str, Any]) -> bool:
     g = motor.get("grains") or {}
     n = motor.get("nozzle") or {}
-    need = [g.get("count"), g.get("od_in"), g.get("length_in"), g.get("core_in"), n.get("throat_in"), n.get("exit_in")]
+    need = [g.get("count"), g.get("od_in"), g.get("length_in"), g.get("core_in"), n.get("throat_in"), n.get("exit_in"), n.get("throat_length_in")]
     return all(v is not None for v in need)
 
 

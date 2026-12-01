@@ -21,11 +21,13 @@ from .drawings import (
     infer_core_from_mass,
     parse_assembly_pdf,
 )
+from .nozzles import apply_nozzle_detail, dump_library_json, load_nozzle_library
 from .propellants import propellant_from_designation
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 CATALOG_PATH = os.path.join(os.path.dirname(__file__), "motors.yaml")
 CACHE = os.path.join(ROOT, "erosion_fit_cache", "assy")
+NOZZLE_CACHE = os.path.join(ROOT, "erosion_fit_cache", "nozzles")
 TC_CACHE = os.path.join(ROOT, "erosion_fit_cache", "tc_motors.json")
 
 
@@ -109,7 +111,7 @@ def _find_pdf(cached: Dict[str, List[str]], des: str) -> Optional[str]:
 
 def _geometry_complete(grains: Dict[str, Any], nozzle: Dict[str, Any]) -> bool:
     return all(grains.get(k) is not None for k in ("count", "od_in", "length_in", "core_in")) and all(
-        nozzle.get(k) is not None for k in ("throat_in", "exit_in")
+        nozzle.get(k) is not None for k in ("throat_in", "exit_in", "throat_length_in")
     )
 
 
@@ -125,6 +127,13 @@ def build(catalog_path: str = CATALOG_PATH) -> Counter:
     stats: Counter = Counter()
     parsed_by_des: Dict[str, Any] = {}
     throat_by_pn: Dict[str, float] = {}
+    nozzle_lib = load_nozzle_library(NOZZLE_CACHE)
+    dump_library_json(nozzle_lib, os.path.join(ROOT, "erosion_fit_cache", "nozzle_library.json"))
+    stats["nozzle_families"] = len(nozzle_lib)
+    # Seed throat map from detail-drawing dash tables
+    for blank in nozzle_lib.values():
+        for pn, thr in blank.dash_throats.items():
+            throat_by_pn[pn] = thr
 
     # Pass 1: parse PDFs
     for motor in cat["motors"]:
@@ -254,6 +263,16 @@ def build(catalog_path: str = CATALOG_PATH) -> Counter:
                 notes.append(f"exit_in from PN/diameter default ({ex})")
                 stats["exit_default"] += 1
 
+        # RCS single-throat detail drawing → exit, angles, drilled throat length
+        nozzle, nnotes = apply_nozzle_detail(nozzle, nozzle_lib)
+        if nnotes:
+            notes.extend(nnotes)
+            stats["nozzle_detail_applied"] += 1
+            if nozzle.get("throat_length_in") is not None:
+                stats["throat_length_set"] += 1
+        if nozzle.get("nozzle_pdf"):
+            motor["nozzle_pdf"] = nozzle["nozzle_pdf"]
+
         motor["grains"] = grains
         motor["nozzle"] = nozzle
 
@@ -266,10 +285,15 @@ def build(catalog_path: str = CATALOG_PATH) -> Counter:
             "exit_in from",
             "exit diameter assumed",
             "throat_in copied",
+            "throat_in from dash",
+            "throat_length_in",
+            "nozzle detail family",
             "drawing indicates Medusa",
             "nozzle blank PN",
+            "01800 exit",
             "incomplete geometry",
             "parse failed",
+            "ignored implausible",
         )
         prior = [n for n in prior if not any(str(n).startswith(p) for p in auto_prefixes)]
         merged = prior + notes
@@ -296,7 +320,7 @@ def build(catalog_path: str = CATALOG_PATH) -> Counter:
             for k in ("count", "od_in", "length_in", "core_in"):
                 if grains.get(k) is None:
                     missing.append(f"grains.{k}")
-            for k in ("throat_in", "exit_in"):
+            for k in ("throat_in", "exit_in", "throat_length_in"):
                 if nozzle.get(k) is None:
                     missing.append(f"nozzle.{k}")
             if missing:
