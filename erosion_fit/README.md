@@ -23,17 +23,19 @@ python fit_erosion.py --all-enabled
 
 Outputs land in `erosion_fit_results/` (gitignored). Drawing downloads cache in `erosion_fit_cache/`.
 
-## Expanding the motor list
+## Motor catalog geometry
 
-`motors.yaml` lists **~200 AeroTech reload designations** from thrustcurve.org (18–98 mm). Only motors with complete grain/nozzle geometry are `enabled: true` (currently the smoke-test pair). Everything else is stubbed with empty `grains` / `nozzle` fields.
+`motors.yaml` lists **~200 AeroTech reload designations** from thrustcurve.org (18–98 mm). Geometry is filled from AeroTech/RCS assembly drawings (Wayback mirrors of the customersite library) via:
 
-To enable more:
+```bash
+python -m erosion_fit.build_geometry
+```
 
-- Fill `grains.count`, `od_in`, `length_in`, `core_in` and `nozzle.throat_in`, `exit_in` (inches)
-- Or set `assembly_pdf` / `nozzle_pdf` (RCS CDN filename) and let the PDF enricher fill what it can
-- Set `enabled: true`
-- Prefer RCS assembly drawing filenames under the store CDN (`…/myimages/<file>.pdf`); Wayback is used if the CDN is unreachable
-- Keep `likely_medusa: true` motors disabled until a single-throat drawing is confirmed
+That parser extracts grain OD/length/core and drilled throat diameters from the BOM text, infers grain count from liner length, snaps missing cores from thrustcurve.org propellant mass + built-in density, and applies exit-diameter defaults by nozzle PN family / case diameter. Motors become `enabled: true` only when grains + throat + exit are complete and not flagged `likely_medusa`.
+
+Remaining `enabled: false` entries are usually missing a public assembly PDF, list an undrilled nozzle (no throat on the sheet), or use a Medusa multi-throat blank (`01750-*`).
+
+To enable more by hand: fill `grains.*` and `nozzle.throat_in` / `exit_in` (inches), or add an `assembly_pdf_url` and re-run `build_geometry`.
 
 ## Notes
 

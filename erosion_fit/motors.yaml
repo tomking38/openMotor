@@ -8,6 +8,9 @@
 # v1 fitter assumes single-throat BATES. Entries flagged likely_medusa stay disabled
 # until a single-throat drawing is confirmed.
 #
+# Regenerate geometry from cached assy PDFs with:
+#   python -m erosion_fit.build_geometry
+#
 defaults:
   manufacturer: AeroTech
   inhibited_ends: Neither
@@ -40,6 +43,10 @@ motors:
     tot_impulse_Ns: 3715.9
     burn_time_s: 2.36
     availability: regular
+    prop_weight_g: 1854
+  diameter_mm: 75
+  notes:
+  - grain count inferred from liner 16.375" / grain 5.188"
 - designation: K1103X
   enabled: true
   test_set: true
@@ -62,10 +69,13 @@ motors:
   - K1103X often has no grain spacer o-rings; ends still modeled as uninhibited.
   - Core diameter inferred from propellant mass vs PX density (~0.875 in).
   - Exit diameter assumed from typical large 54 mm RCS single-throat nozzle; confirm with 01670 drawing.
+  - grain count inferred from liner 13.61" / grain 3.285"
   thrustcurve:
     tot_impulse_Ns: 1789
     burn_time_s: 1.6
     availability: regular
+    prop_weight_g: 830
+  diameter_mm: 54
 - designation: C3.4T
   enabled: false
   case: RMS-18/20
@@ -79,33 +89,45 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.312
     throat_length_in: null
     part_number: null
   thrustcurve:
     tot_impulse_Ns: 8.96
     burn_time_s: 2.86
     availability: regular
+    prop_weight_g: 5.2
+  notes:
+  - exit_in from PN/diameter default (0.312)
+  - 'incomplete geometry: grains.count, grains.od_in, grains.length_in, grains.core_in, nozzle.throat_in'
 - designation: D13W
-  enabled: false
+  enabled: true
   case: RMS-18/20
   prop_info: White Lightning
   diameter_mm: 18
-  assembly_pdf: null
+  assembly_pdf: D13W__18-20_d13-4w_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 1
+    od_in: 0.562
+    length_in: 1.625
+    core_in: 0.25
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.077
+    exit_in: 0.312
     throat_length_in: null
-    part_number: null
+    part_number: 01000-1
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 19.26
     burn_time_s: 1.52
     availability: regular
+    prop_weight_g: 9.799999999999999
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/18mm_mr_rms/18-20_d13-4w_assy.pdf
+  notes:
+  - grain count inferred from liner 2.093" / grain 1.625"
+  - core_in inferred from prop mass 9.799999999999999g @ RCS - White Lightning dens=1820, snapped to 0.25
+  - exit_in from PN/diameter default (0.312)
 - designation: D2.3T
   enabled: false
   case: RMS-18/20
@@ -119,293 +141,415 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.312
     throat_length_in: null
     part_number: null
   thrustcurve:
     tot_impulse_Ns: 17.21
     burn_time_s: 8.14
     availability: regular
+    prop_weight_g: 10.7
+  notes:
+  - exit_in from PN/diameter default (0.312)
+  - 'incomplete geometry: grains.count, grains.od_in, grains.length_in, grains.core_in, nozzle.throat_in'
 - designation: D24T
   enabled: false
   case: RMS-18/20
   prop_info: Blue Thunder
   diameter_mm: 18
-  assembly_pdf: null
+  assembly_pdf: D24T__18-20_d24-4t_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 1
+    od_in: 0.562
+    length_in: 1.625
+    core_in: 0.25
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.312
     throat_length_in: null
-    part_number: null
+    part_number: 03481-2
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 18.02
     burn_time_s: 1.22
     availability: regular
+    prop_weight_g: 8.7
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/18mm_mr_rms/18-20_d24-4t_assy.pdf
+  notes:
+  - grain count inferred from liner 2.093" / grain 1.625"
+  - core_in inferred from prop mass 8.7g @ RCS - Blue Thunder dens=1625, snapped to 0.25
+  - exit_in from PN/diameter default (0.312)
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: D15T
   enabled: false
   case: RMS-24/40
   prop_info: Blue Thunder
   diameter_mm: 24
-  assembly_pdf: null
+  assembly_pdf: D15T__24-40_d15-4t_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 2
+    od_in: 0.772
+    length_in: 0.802
+    core_in: 0.562
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.406
     throat_length_in: null
     part_number: null
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 18.96
     burn_time_s: 1.15
     availability: regular
+    prop_weight_g: 8.9
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/24mm_mr_rms/24-40_d15-4t_assy.pdf
+  notes:
+  - grain count inferred from liner 2.03" / grain 0.802"
+  - core_in inferred from prop mass 8.9g @ RCS - Blue Thunder dens=1625, snapped to 0.562
+  - exit_in from PN/diameter default (0.406)
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: D7-RCT
-  enabled: false
+  enabled: true
   case: RMS-R/C-24/20-40
   prop_info: Blue Thunder
   diameter_mm: 24
-  assembly_pdf: null
+  assembly_pdf: D7-RCT__rc24-20_d7-rct_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 2
+    od_in: 0.772
+    length_in: 0.938
+    core_in: 0.562
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.099
+    exit_in: 0.406
     throat_length_in: null
-    part_number: null
+    part_number: 01250-1
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 18.53
     burn_time_s: 2.87
     availability: regular
+    prop_weight_g: 10.5
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/24mm_rms-rc/rc24-20_d7-rct_assy.pdf
+  notes:
+  - grain count inferred from liner 2.03" / grain 0.938"
+  - core_in inferred from prop mass 10.5g @ RCS - Blue Thunder dens=1625, snapped to 0.562
+  - exit_in from PN/diameter default (0.406)
 - designation: D9W
   enabled: false
   case: RMS-24/40
   prop_info: White Lightning
   diameter_mm: 24
-  assembly_pdf: null
+  assembly_pdf: D9W__24-40_d9-4w_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 2
+    od_in: 0.772
+    length_in: 0.802
+    core_in: 0.562
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.406
     throat_length_in: null
     part_number: null
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 18.76
     burn_time_s: 1.88
     availability: regular
+    prop_weight_g: 10.1
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/24mm_mr_rms/24-40_d9-4w_assy.pdf
+  notes:
+  - grain count inferred from liner 2.03" / grain 0.802"
+  - core_in inferred from prop mass 10.1g @ RCS - White Lightning dens=1820, snapped to 0.562
+  - exit_in from PN/diameter default (0.406)
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: E11J
   enabled: false
   case: RMS-24/40
   prop_info: Blackjack
   diameter_mm: 24
-  assembly_pdf: null
+  assembly_pdf: E11J__24-40_e11-3j_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 1
+    od_in: 0.772
+    length_in: 1.688
+    core_in: 0.187
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.406
     throat_length_in: null
-    part_number: null
+    part_number: 03502-2
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 32.74
     burn_time_s: 2.83
     availability: regular
+    prop_weight_g: 25
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/24mm_mr_rms/24-40_e11-3j_assy.pdf
+  notes:
+  - grain count inferred from liner 2.03" / grain 1.688"
+  - core_in inferred from prop mass 25g @ RCS - Black Jack dens=2086, snapped to 0.187
+  - exit_in from PN/diameter default (0.406)
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: E12-RCJ
   enabled: false
   case: RMS-R/C-24/20-40
   prop_info: Blackjack
   diameter_mm: 24
-  assembly_pdf: null
+  assembly_pdf: E12-RCJ__rc24-20_e12-rcj_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
+    count: 1
+    od_in: 0.772
+    length_in: 2.01
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.406
     throat_length_in: null
-    part_number: null
+    part_number: '01250'
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 34.22
     burn_time_s: 3.05
     availability: regular
+    prop_weight_g: 30.3
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/24mm_rms-rc/rc24-20_e12-rcj_assy.pdf
+  notes:
+  - grain count inferred from liner 2.03" / grain 2.01"
+  - exit_in from PN/diameter default (0.406)
+  - 'incomplete geometry: grains.core_in, nozzle.throat_in'
 - designation: E18W
   enabled: false
   case: RMS-24/40
   prop_info: White Lightning
   diameter_mm: 24
-  assembly_pdf: null
+  assembly_pdf: E18W__24-40_e18-4w_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 1
+    od_in: 0.772
+    length_in: 1.688
+    core_in: 0.25
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.406
     throat_length_in: null
     part_number: null
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 36.54
     burn_time_s: 2.14
     availability: regular
+    prop_weight_g: 20.7
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/24mm_mr_rms/24-40_e18-4w_assy.pdf
+  notes:
+  - grain count inferred from liner 2.03" / grain 1.688"
+  - core_in inferred from prop mass 20.7g @ RCS - White Lightning dens=1820, snapped to 0.25
+  - exit_in from PN/diameter default (0.406)
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: E28T
   enabled: false
   case: RMS-24/40
   prop_info: Blue Thunder
   diameter_mm: 24
-  assembly_pdf: null
+  assembly_pdf: E28T__24-40_e28-4t_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 1
+    od_in: 0.772
+    length_in: 1.688
+    core_in: 0.25
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.406
     throat_length_in: null
     part_number: null
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 39.69
     burn_time_s: 1.22
     availability: regular
+    prop_weight_g: 18.4
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/24mm_mr_rms/24-40_e28-4t_assy.pdf
+  notes:
+  - grain count inferred from liner 2.03" / grain 1.688"
+  - core_in inferred from prop mass 18.4g @ RCS - Blue Thunder dens=1625, snapped to 0.25
+  - exit_in from PN/diameter default (0.406)
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: E6-RCT
-  enabled: false
+  enabled: true
   case: RMS-R/C-24/20-40
   prop_info: Blue Thunder
   diameter_mm: 24
-  assembly_pdf: null
+  assembly_pdf: E6-RCT__rc24-20_e6-rct_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 1
+    od_in: 0.772
+    length_in: 1.875
+    core_in: 0.25
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.099
+    exit_in: 0.406
     throat_length_in: null
-    part_number: null
+    part_number: 01250-1
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 37.5
     burn_time_s: 7.12
     availability: regular
+    prop_weight_g: 21.5
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/24mm_rms-rc/rc24-20_e6-rct_assy.pdf
+  notes:
+  - grain count inferred from liner 2.03" / grain 1.875"
+  - core_in inferred from prop mass 21.5g @ RCS - Blue Thunder dens=1625, snapped to 0.25
+  - exit_in from PN/diameter default (0.406)
 - designation: E7-RCT
-  enabled: false
+  enabled: true
   case: RMS-R/C-24/20-40
   prop_info: Blue Thunder
   diameter_mm: 24
-  assembly_pdf: null
+  assembly_pdf: E7-RCT__rc24-20_e7-rct_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 1
+    od_in: 0.772
+    length_in: 1.5
+    core_in: 0.25
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.099
+    exit_in: 0.406
     throat_length_in: null
-    part_number: null
+    part_number: 01250-1
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 29.35
     burn_time_s: 5.43
     availability: regular
+    prop_weight_g: 17.1
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/24mm_rms-rc/rc24-20_e7-rct_assy.pdf
+  notes:
+  - grain count inferred from liner 2.03" / grain 1.5"
+  - core_in inferred from prop mass 17.1g @ RCS - Blue Thunder dens=1625, snapped to 0.25
+  - exit_in from PN/diameter default (0.406)
 - designation: F12J
   enabled: false
   case: RMS-24/40
   prop_info: Blackjack
   diameter_mm: 24
-  assembly_pdf: null
+  assembly_pdf: F12J__24-40_f12-3j_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 1
+    od_in: 0.772
+    length_in: 2.051
+    core_in: 0.187
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.406
     throat_length_in: null
-    part_number: null
+    part_number: 03508-3
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 43.2
     burn_time_s: 2.93
     availability: regular
+    prop_weight_g: 30.3
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/24mm_mr_rms/24-40_f12-3j_assy.pdf
+  notes:
+  - grain count inferred from liner 2.03" / grain 2.051"
+  - core_in inferred from prop mass 30.3g @ RCS - Black Jack dens=2086, snapped to 0.187
+  - exit_in from PN/diameter default (0.406)
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: F24W
-  enabled: false
+  enabled: true
   case: RMS-24/40
   prop_info: White Lightning
   diameter_mm: 24
-  assembly_pdf: null
+  assembly_pdf: F24W__24-40_f24-4w_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 1
+    od_in: 0.772
+    length_in: 2.051
+    core_in: 0.437
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.125
+    exit_in: 0.438
     throat_length_in: null
-    part_number: null
+    part_number: 01300-1
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 47.31
     burn_time_s: 2.13
     availability: regular
+    prop_weight_g: 19
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/24mm_mr_rms/24-40_f24-4w_assy.pdf
+  notes:
+  - grain count inferred from liner 2.03" / grain 2.051"
+  - exit diameter assumed from nozzle family 01300
+  - core_in inferred from prop mass 19g @ RCS - White Lightning dens=1820, snapped to 0.437
 - designation: F35W
   enabled: false
   case: RMS-24/60
   prop_info: White Lightning
   diameter_mm: 24
-  assembly_pdf: null
+  assembly_pdf: F35W__24-60_f35-5w_assy.pdf
   grains:
     count: null
-    od_in: null
-    length_in: null
+    od_in: 0.732
+    length_in: 2.849
     core_in: null
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.125
+    exit_in: 0.406
     throat_length_in: null
-    part_number: null
+    part_number: 01150-2
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 57.1
     burn_time_s: 1.63
     availability: regular
+    prop_weight_g: 30
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/24mm_mr_rms/24-60_f35-5w_assy.pdf
+  notes:
+  - exit_in from PN/diameter default (0.406)
+  - 'incomplete geometry: grains.count, grains.core_in'
 - designation: F39T
-  enabled: false
+  enabled: true
   case: RMS-24/40
   prop_info: Blue Thunder
   diameter_mm: 24
-  assembly_pdf: null
+  assembly_pdf: F39T__24-40_f39-6t_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 1
+    od_in: 0.772
+    length_in: 2.051
+    core_in: 0.25
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.166
+    exit_in: 0.5
     throat_length_in: null
-    part_number: null
+    part_number: 01350-2
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 49.66
     burn_time_s: 1.33
     availability: regular
+    prop_weight_g: 22.7
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/24mm_mr_rms/24-40_f39-6t_assy.pdf
+  notes:
+  - grain count inferred from liner 2.03" / grain 2.051"
+  - exit diameter assumed from nozzle family 01350
+  - core_in inferred from prop mass 22.7g @ RCS - Blue Thunder dens=1625, snapped to 0.25
 - designation: F51NT
   enabled: false
   case: RMS-24/60
@@ -419,13 +563,17 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.406
     throat_length_in: null
     part_number: null
   thrustcurve:
     tot_impulse_Ns: 55.11
     burn_time_s: 0.99
     availability: regular
+    prop_weight_g: 26.5
+  notes:
+  - exit_in from PN/diameter default (0.406)
+  - 'incomplete geometry: grains.count, grains.od_in, grains.length_in, grains.core_in, nozzle.throat_in'
 - designation: F62FJ
   enabled: false
   case: RMS-24/60
@@ -439,13 +587,17 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.406
     throat_length_in: null
     part_number: null
   thrustcurve:
     tot_impulse_Ns: 47.57
     burn_time_s: 0.84
     availability: regular
+    prop_weight_g: 32.2
+  notes:
+  - exit_in from PN/diameter default (0.406)
+  - 'incomplete geometry: grains.count, grains.od_in, grains.length_in, grains.core_in, nozzle.throat_in'
 - designation: F63R
   enabled: false
   case: RMS-24/60
@@ -459,153 +611,216 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.406
     throat_length_in: null
     part_number: null
   thrustcurve:
     tot_impulse_Ns: 49.5
     burn_time_s: 0.85
     availability: regular
+    prop_weight_g: 27.6
+  notes:
+  - exit_in from PN/diameter default (0.406)
+  - 'incomplete geometry: grains.count, grains.od_in, grains.length_in, grains.core_in, nozzle.throat_in'
 - designation: E16W
   enabled: false
   case: RMS-29/40-120
   prop_info: White Lightning
   diameter_mm: 29
-  assembly_pdf: null
+  assembly_pdf: E16W__29-40_e16-4w_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 3
+    od_in: 0.872
+    length_in: 1.219
+    core_in: 0.75
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.562
     throat_length_in: null
     part_number: null
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 37.67
     burn_time_s: 2
     availability: regular
+    prop_weight_g: 19
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/29mm_mr_rms/29-40_e16-4w_assy.pdf
+  notes:
+  - grain count inferred from liner 4.14" / grain 1.219"
+  - core_in inferred from prop mass 19g @ RCS - White Lightning dens=1820, snapped to 0.75
+  - exit_in from PN/diameter default (0.562)
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: E23T
-  enabled: false
+  enabled: true
   case: RMS-29/40-120
   prop_info: Blue Thunder
   diameter_mm: 29
-  assembly_pdf: null
+  assembly_pdf: E23T__29-40_e23-5t_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 3
+    od_in: 0.872
+    length_in: 1.219
+    core_in: 0.75
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.125
+    exit_in: 0.438
     throat_length_in: null
-    part_number: null
+    part_number: 01300-1
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 35.32
     burn_time_s: 1.57
     availability: regular
+    prop_weight_g: 17.4
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/29mm_mr_rms/29-40_e23-5t_assy.pdf
+  notes:
+  - grain count inferred from liner 4.14" / grain 1.219"
+  - exit diameter assumed from nozzle family 01300
+  - core_in inferred from prop mass 17.4g @ RCS - Blue Thunder dens=1625, snapped to 0.75
 - designation: F22J
   enabled: false
   case: RMS-29/40-120
   prop_info: Blackjack
   diameter_mm: 29
-  assembly_pdf: null
+  assembly_pdf: F22J__29-40_f22-5j_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 1
+    od_in: 0.872
+    length_in: 2.562
+    core_in: 0.312
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.562
     throat_length_in: null
-    part_number: null
+    part_number: 03528-3
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 65
     burn_time_s: 3.31
     availability: regular
+    prop_weight_g: 46.3
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/29mm_mr_rms/29-40_f22-5j_assy.pdf
+  notes:
+  - grain count inferred from liner 4.14" / grain 2.562"
+  - core_in inferred from prop mass 46.3g @ RCS - Black Jack dens=2086, snapped to 0.312
+  - exit_in from PN/diameter default (0.562)
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: F37W
   enabled: false
   case: RMS-29/60
   prop_info: White Lightning
   diameter_mm: 29
-  assembly_pdf: null
+  assembly_pdf: F37W__29-60_f37w-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 1
+    od_in: 0.933
+    length_in: 1.5
+    core_in: 0.25
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.562
     throat_length_in: null
     part_number: null
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 50.67
     burn_time_s: 1.6
     availability: regular
+    prop_weight_g: 28.2
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/29mm_hp_rms/29-60/29-60_f37w-l_assy.pdf
+  notes:
+  - grain count inferred from liner 1.538" / grain 1.5"
+  - core_in inferred from prop mass 28.2g @ RCS - White Lightning dens=1820, snapped to 0.25
+  - exit_in from PN/diameter default (0.562)
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: F40W
-  enabled: false
+  enabled: true
   case: RMS-29/40-120
   prop_info: White Lightning
   diameter_mm: 29
-  assembly_pdf: null
+  assembly_pdf: F40W__29-40_f40-4w_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 1
+    od_in: 0.872
+    length_in: 2.562
+    core_in: 0.312
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.136
+    exit_in: 0.438
     throat_length_in: null
-    part_number: null
+    part_number: 01300-2
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 78.09
     burn_time_s: 2.06
     availability: regular
+    prop_weight_g: 40
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/29mm_mr_rms/29-40_f40-4w_assy.pdf
+  notes:
+  - grain count inferred from liner 4.14" / grain 2.562"
+  - exit diameter assumed from nozzle family 01300
+  - core_in inferred from prop mass 40g @ RCS - White Lightning dens=1820, snapped to 0.312
 - designation: F52T
-  enabled: false
+  enabled: true
   case: RMS-29/40-120
   prop_info: Blue Thunder
   diameter_mm: 29
-  assembly_pdf: null
+  assembly_pdf: F52T__29-40_f52-5t_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 1
+    od_in: 0.872
+    length_in: 2.562
+    core_in: 0.25
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.156
+    exit_in: 0.5
     throat_length_in: null
-    part_number: null
+    part_number: 01350-1
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 72.95
     burn_time_s: 1.42
     availability: regular
+    prop_weight_g: 36.6
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/29mm_mr_rms/29-40_f52-5t_assy.pdf
+  notes:
+  - grain count inferred from liner 4.14" / grain 2.562"
+  - exit diameter assumed from nozzle family 01350
+  - core_in inferred from prop mass 36.6g @ RCS - Blue Thunder dens=1625, snapped to 0.25
 - designation: F62T
   enabled: false
   case: RMS-29/60
   prop_info: Blue Thunder
   diameter_mm: 29
-  assembly_pdf: null
+  assembly_pdf: F62T__29-60_f62t-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
+    count: 1
+    od_in: 0.933
+    length_in: 1.5
     core_in: null
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.125
+    exit_in: 0.562
     throat_length_in: null
-    part_number: null
+    part_number: 01400-2
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 51
     burn_time_s: 1.13
     availability: regular
+    prop_weight_g: 30.5
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/29mm_hp_rms/29-60/29-60_f62t-l_assy.pdf
+  notes:
+  - grain count inferred from liner 1.538" / grain 1.5"
+  - exit diameter assumed from nozzle family 01400
+  - 'incomplete geometry: grains.core_in'
 - designation: G101T
   enabled: false
   case: RMS-29/100
@@ -619,33 +834,45 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.562
     throat_length_in: null
     part_number: null
   thrustcurve:
     tot_impulse_Ns: 85
     burn_time_s: 1
     availability: OOP
+    prop_weight_g: 46
+  notes:
+  - exit_in from PN/diameter default (0.562)
+  - 'incomplete geometry: grains.count, grains.od_in, grains.length_in, grains.core_in, nozzle.throat_in'
 - designation: G104T
-  enabled: false
+  enabled: true
   case: RMS-29/100
   prop_info: Blue Thunder
   diameter_mm: 29
-  assembly_pdf: null
+  assembly_pdf: G104T__29-100_g104t-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 2
+    od_in: 0.933
+    length_in: 1.25
+    core_in: 0.187
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.172
+    exit_in: 0.625
     throat_length_in: null
-    part_number: null
+    part_number: 01450-4
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 81.5
     burn_time_s: 1
     availability: regular
+    prop_weight_g: 43.9
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/29mm_hp_rms/29-100/29-100_g104t-l_assy.pdf
+  notes:
+  - grain count inferred from liner 2.538" / grain 1.25"
+  - exit diameter assumed from nozzle family 01450
+  - core_in inferred from prop mass 43.9g @ RCS - Blue Thunder dens=1625, snapped to 0.187
 - designation: G25W
   enabled: false
   case: RMS-29/120
@@ -659,372 +886,526 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.562
     throat_length_in: null
     part_number: null
   thrustcurve:
     tot_impulse_Ns: 117.5
     burn_time_s: 5.3
     availability: regular
+    prop_weight_g: 62.5
+  notes:
+  - exit_in from PN/diameter default (0.562)
+  - 'incomplete geometry: grains.count, grains.od_in, grains.length_in, grains.core_in, nozzle.throat_in'
 - designation: G33
   enabled: false
   case: RMS-29/40-120
   diameter_mm: 29
-  assembly_pdf: null
+  assembly_pdf: G33__29-40_g33-5j_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
+    count: 2
+    od_in: 0.872
+    length_in: 2.0
     core_in: null
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.125
+    exit_in: 0.438
     throat_length_in: null
-    part_number: null
+    part_number: 01300-1
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 98.39
     burn_time_s: 3.27
     availability: OOP
+    prop_weight_g: 72.2
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/29mm_mr_rms/29-40_g33-5j_assy.pdf
+  notes:
+  - grain count inferred from liner 4.14" / grain 2.0"
+  - exit diameter assumed from nozzle family 01300
+  - 'core inference skipped: Cannot parse propellant suffix from designation ''G33'''
+  - 'incomplete geometry: grains.core_in'
 - designation: G53FJ
   enabled: false
   case: RMS-29/40-120
   prop_info: Black Max
   diameter_mm: 29
-  assembly_pdf: null
+  assembly_pdf: G53FJ__29-40_g53-5fj_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 2
+    od_in: 0.872
+    length_in: 2.0
+    core_in: 0.437
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.562
     throat_length_in: null
     part_number: null
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 90.9
     burn_time_s: 1.71
     availability: regular
+    prop_weight_g: 60
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/29mm_mr_rms/29-40_g53-5fj_assy.pdf
+  notes:
+  - grain count inferred from liner 4.14" / grain 2.0"
+  - core_in inferred from prop mass 60g @ RCS - Black Jack dens=2086, snapped to 0.437
+  - exit_in from PN/diameter default (0.562)
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: G54W
-  enabled: false
+  enabled: true
   case: RMS-29/100
   prop_info: White Lightning
   diameter_mm: 29
-  assembly_pdf: null
+  assembly_pdf: G54W__29-100_g54w-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 2
+    od_in: 0.933
+    length_in: 1.25
+    core_in: 0.312
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.136
+    exit_in: 0.562
     throat_length_in: null
-    part_number: null
+    part_number: 01400-3
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 81.05
     burn_time_s: 1.51
     availability: regular
+    prop_weight_g: 46
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/29mm_hp_rms/29-100/29-100_g54w-l_assy.pdf
+  notes:
+  - grain count inferred from liner 2.538" / grain 1.25"
+  - exit diameter assumed from nozzle family 01400
+  - core_in inferred from prop mass 46g @ RCS - White Lightning dens=1820, snapped to 0.312
 - designation: G64W
   enabled: false
   case: RMS-29/40-120
   prop_info: White Lightning
   diameter_mm: 29
-  assembly_pdf: null
+  assembly_pdf: G64W__29-40_g64-4w_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 1
+    od_in: 0.872
+    length_in: 4.0
+    core_in: 0.312
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.562
     throat_length_in: null
     part_number: null
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 118.8
     burn_time_s: 2.09
     availability: regular
+    prop_weight_g: 62.5
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/29mm_mr_rms/29-40_g64-4w_assy.pdf
+  notes:
+  - grain count inferred from liner 4.14" / grain 4.0"
+  - core_in inferred from prop mass 62.5g @ RCS - White Lightning dens=1820, snapped to 0.312
+  - exit_in from PN/diameter default (0.562)
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: G71R
-  enabled: false
+  enabled: true
   case: RMS-29/40-120
   prop_info: Redline
   diameter_mm: 29
-  assembly_pdf: null
+  assembly_pdf: G71R__29-40_g71-4r_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 2
+    od_in: 0.872
+    length_in: 2.0
+    core_in: 0.187
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.156
+    exit_in: 0.5
     throat_length_in: null
-    part_number: null
+    part_number: 01350-1
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 107
     burn_time_s: 1.51
     availability: OOP
+    prop_weight_g: 64
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/29mm_mr_rms/29-40_g71-4r_assy.pdf
+  notes:
+  - grain count inferred from liner 4.14" / grain 2.0"
+  - exit diameter assumed from nozzle family 01350
+  - core_in inferred from prop mass 64g @ RCS - Redline dens=1730, snapped to 0.187
 - designation: G75J
-  enabled: false
+  enabled: true
   case: RMS-29/180
   prop_info: Blackjack
   diameter_mm: 29
-  assembly_pdf: null
+  assembly_pdf: G75J__29-180_g75j-m_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 3
+    od_in: 0.933
+    length_in: 1.75
+    core_in: 0.375
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.156
+    exit_in: 0.625
     throat_length_in: null
-    part_number: null
+    part_number: 01450-2
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 135.6
     burn_time_s: 2.43
     availability: regular
+    prop_weight_g: 104.3
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/29mm_hp_rms/29-180/29-180_g75j-m_assy.pdf
+  notes:
+  - grain count inferred from liner 5.298" / grain 1.75"
+  - exit diameter assumed from nozzle family 01450
+  - core_in inferred from prop mass 104.3g @ RCS - Black Jack dens=2086, snapped to 0.375
 - designation: G76G
-  enabled: false
+  enabled: true
   case: RMS-29/40-120
   prop_info: Mojave Green
   diameter_mm: 29
-  assembly_pdf: null
+  assembly_pdf: G76G__29-40_g76-4g_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 2
+    od_in: 0.872
+    length_in: 2.0
+    core_in: 0.312
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.156
+    exit_in: 0.5
     throat_length_in: null
-    part_number: null
+    part_number: 01350-1
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 118
     burn_time_s: 1.5
     availability: regular
+    prop_weight_g: 60
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/29mm_mr_rms/29-40_g76-4g_assy.pdf
+  notes:
+  - grain count inferred from liner 4.14" / grain 2.0"
+  - exit diameter assumed from nozzle family 01350
+  - core_in inferred from prop mass 60g @ RCS - Mojave Green dens=1808, snapped to 0.312
 - designation: G77R
   enabled: false
   case: RMS-29/120
   prop_info: Redline
   diameter_mm: 29
-  assembly_pdf: null
+  assembly_pdf: G77R__29-120_g77r-m_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 2
+    od_in: 0.933
+    length_in: 1.75
+    core_in: 0.375
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.562
     throat_length_in: null
-    part_number: null
+    part_number: 03541-5
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 105
     burn_time_s: 1.36363636363636
     availability: regular
+    prop_weight_g: 58
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/29mm_hp_rms/29-120/29-120_g77r-m_assy.pdf
+  notes:
+  - grain count inferred from liner 3.548" / grain 1.75"
+  - core_in inferred from prop mass 58g @ RCS - Redline dens=1730, snapped to 0.375
+  - exit_in from PN/diameter default (0.562)
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: G79W
-  enabled: false
+  enabled: true
   case: RMS-29/120
   prop_info: White Lightning
   diameter_mm: 29
-  assembly_pdf: null
+  assembly_pdf: G79W__29-120_g79w-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 2
+    od_in: 0.933
+    length_in: 1.75
+    core_in: 0.312
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.172
+    exit_in: 0.625
     throat_length_in: null
-    part_number: null
+    part_number: 01450-4
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 108.56
     burn_time_s: 1.42
     availability: regular
+    prop_weight_g: 62
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/29mm_hp_rms/29-120/29-120_g79w-l_assy.pdf
+  notes:
+  - grain count inferred from liner 3.548" / grain 1.75"
+  - exit diameter assumed from nozzle family 01450
+  - core_in inferred from prop mass 62g @ RCS - White Lightning dens=1820, snapped to 0.312
 - designation: H128W
   enabled: false
   case: RMS-29/180
   prop_info: White Lightning
   diameter_mm: 29
-  assembly_pdf: null
+  assembly_pdf: H128W__29-180_h128w-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 3
+    od_in: 0.933
+    length_in: 1.75
+    core_in: 0.312
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.562
     throat_length_in: null
     part_number: null
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 172.9
     burn_time_s: 1.27
     availability: regular
+    prop_weight_g: 94.2
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/29mm_hp_rms/29-180/29-180_h128w-l_assy.pdf
+  notes:
+  - grain count inferred from liner 5.298" / grain 1.75"
+  - core_in inferred from prop mass 94.2g @ RCS - White Lightning dens=1820, snapped to 0.312
+  - exit_in from PN/diameter default (0.562)
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: H165R
   enabled: false
   case: RMS-29/180
   prop_info: Redline
   diameter_mm: 29
-  assembly_pdf: null
+  assembly_pdf: H165R__29-180_h165r-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 3
+    od_in: 0.933
+    length_in: 1.75
+    core_in: 0.312
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.562
     throat_length_in: null
-    part_number: null
+    part_number: 03541-5
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 165
     burn_time_s: 1
     availability: regular
+    prop_weight_g: 90
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/29mm_hp_rms/29-180/29-180_h165r-l_assy.pdf
+  notes:
+  - grain count inferred from liner 5.298" / grain 1.75"
+  - core_in inferred from prop mass 90g @ RCS - Redline dens=1730, snapped to 0.312
+  - exit_in from PN/diameter default (0.562)
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: H180W
-  enabled: false
+  enabled: true
   case: RMS-29/240
   prop_info: White Lightning
   diameter_mm: 29
-  assembly_pdf: null
+  assembly_pdf: H180W__29-240_h180w-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 4
+    od_in: 0.933
+    length_in: 1.75
+    core_in: 0.312
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.213
+    exit_in: 0.688
     throat_length_in: null
-    part_number: null
+    part_number: 01500-3
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 217.7
     burn_time_s: 1.3
     availability: regular
+    prop_weight_g: 123.9
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/29mm_hp_rms/29-240/29-240_h180w-l_assy.pdf
+  notes:
+  - grain count inferred from liner 7.058" / grain 1.75"
+  - exit diameter assumed from nozzle family 01500
+  - core_in inferred from prop mass 123.9g @ RCS - White Lightning dens=1820, snapped to 0.312
 - designation: H210R
-  enabled: false
+  enabled: true
   case: RMS-29/240
   prop_info: Redline
   diameter_mm: 29
-  assembly_pdf: null
+  assembly_pdf: H210R__29-240_h210r-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 4
+    od_in: 0.933
+    length_in: 1.72
+    core_in: 0.437
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.213
+    exit_in: 0.688
     throat_length_in: null
-    part_number: null
+    part_number: 01500-3
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 215.41
     burn_time_s: 1
     availability: regular
+    prop_weight_g: 106.39999999999999
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/29mm_hp_rms/29-240/29-240_h210r-l_assy.pdf
+  notes:
+  - grain count inferred from liner 7.058" / grain 1.72"
+  - exit diameter assumed from nozzle family 01500
+  - core_in inferred from prop mass 106.39999999999999g @ RCS - Redline dens=1730, snapped to 0.437
 - designation: H220T
-  enabled: false
+  enabled: true
   case: RMS-29/240
   prop_info: Blue Thunder
   diameter_mm: 29
-  assembly_pdf: null
+  assembly_pdf: H220T__29-240_h220t-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 4
+    od_in: 0.933
+    length_in: 1.72
+    core_in: 0.375
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.266
+    exit_in: 0.688
     throat_length_in: null
-    part_number: null
+    part_number: 01500-6
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 220
     burn_time_s: 1
     availability: regular
+    prop_weight_g: 106.39999999999999
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/29mm_hp_rms/29-240/29-240_h220t-l_assy.pdf
+  notes:
+  - grain count inferred from liner 7.058" / grain 1.72"
+  - exit diameter assumed from nozzle family 01500
+  - core_in inferred from prop mass 106.39999999999999g @ RCS - Blue Thunder dens=1625, snapped to 0.375
 - designation: H238T
-  enabled: false
+  enabled: true
   case: RMS-29/180
   prop_info: Blue Thunder
   diameter_mm: 29
-  assembly_pdf: null
+  assembly_pdf: H238T__29-180_h238t-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 3
+    od_in: 0.933
+    length_in: 1.75
+    core_in: 0.312
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.228
+    exit_in: 0.688
     throat_length_in: null
-    part_number: null
+    part_number: 01500-5
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 165.5
     burn_time_s: 0.71
     availability: regular
+    prop_weight_g: 83.4
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/29mm_hp_rms/29-180/29-180_h238t-l_assy.pdf
+  notes:
+  - grain count inferred from liner 5.298" / grain 1.75"
+  - exit diameter assumed from nozzle family 01500
+  - core_in inferred from prop mass 83.4g @ RCS - Blue Thunder dens=1625, snapped to 0.312
 - designation: H250G
   enabled: false
   case: RMS-29/240
   prop_info: Mojave Green
   diameter_mm: 29
-  assembly_pdf: null
+  assembly_pdf: H250G__29-240_h250g-m_assy.pdf
   grains:
-    count: null
+    count: 1
     od_in: null
     length_in: null
     core_in: null
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.228
+    exit_in: 0.688
     throat_length_in: null
-    part_number: null
+    part_number: 01500-5
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 231
     burn_time_s: 0.9
     availability: regular
+    prop_weight_g: 116.3
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/29mm_hp_rms/29-240/29-240_h250g-m_assy.pdf
+  notes:
+  - exit diameter assumed from nozzle family 01500
+  - 'incomplete geometry: grains.od_in, grains.length_in, grains.core_in'
 - designation: H268R
   enabled: false
   case: RMS-29/360
   prop_info: Redline
   diameter_mm: 29
-  assembly_pdf: null
+  assembly_pdf: H268R__29-360_h268r-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 6
+    od_in: 0.933
+    length_in: 1.75
+    core_in: 0.375
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.562
     throat_length_in: null
-    part_number: null
+    part_number: 03541-5
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 320
     burn_time_s: 1.19
     availability: regular
+    prop_weight_g: 166
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/29mm_hp_rms/29-360/29-360_h268r-l_assy.pdf
+  notes:
+  - grain count inferred from liner 10.78" / grain 1.75"
+  - core_in inferred from prop mass 166g @ RCS - Redline dens=1730, snapped to 0.375
+  - exit_in from PN/diameter default (0.562)
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: H97J
-  enabled: false
+  enabled: true
   case: RMS-29/240
   prop_info: Blackjack
   diameter_mm: 29
-  assembly_pdf: null
+  assembly_pdf: H97J__29-240_h97j-m_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 4
+    od_in: 0.933
+    length_in: 1.75
+    core_in: 0.375
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.177
+    exit_in: 0.625
     throat_length_in: null
-    part_number: null
+    part_number: 01450-5
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 177.3
     burn_time_s: 2.23
     availability: regular
+    prop_weight_g: 137.1
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/29mm_hp_rms/29-240/29-240_h97j-m_assy.pdf
+  notes:
+  - grain count inferred from liner 7.058" / grain 1.75"
+  - exit diameter assumed from nozzle family 01450
+  - core_in inferred from prop mass 137.1g @ RCS - Black Jack dens=2086, snapped to 0.375
 - designation: HP-G138T
   enabled: false
   case: RMS-29/40-120
@@ -1038,153 +1419,216 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.562
     throat_length_in: null
     part_number: null
   thrustcurve:
     tot_impulse_Ns: 157.1
     burn_time_s: 1.14
     availability: regular
+    prop_weight_g: 70
+  notes:
+  - exit_in from PN/diameter default (0.562)
+  - 'incomplete geometry: grains.count, grains.od_in, grains.length_in, grains.core_in, nozzle.throat_in'
 - designation: I200W
   enabled: false
   case: RMS-29/360
   prop_info: White Lightning
   diameter_mm: 29
-  assembly_pdf: null
+  assembly_pdf: I200W__29-360_i200w-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 6
+    od_in: 0.933
+    length_in: 1.75
+    core_in: 0.312
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.562
     throat_length_in: null
-    part_number: null
+    part_number: 03541-4
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 324.5
     burn_time_s: 1.65
     availability: regular
+    prop_weight_g: 187.3
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/29mm_hp_rms/29-360/29-360_i200w-l_assy.pdf
+  notes:
+  - grain count inferred from liner 10.78" / grain 1.75"
+  - core_in inferred from prop mass 187.3g @ RCS - White Lightning dens=1820, snapped to 0.312
+  - exit_in from PN/diameter default (0.562)
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: G339N
-  enabled: false
+  enabled: true
   case: RMS-38/120
   prop_info: Warp 9
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: G339N__38-120_g339n-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 1
+    od_in: 1.308
+    length_in: 1.815
+    core_in: 0.687
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.206
+    exit_in: 0.688
     throat_length_in: null
-    part_number: null
+    part_number: 01500-2
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 108.9
     burn_time_s: 0.35
     availability: regular
+    prop_weight_g: 49
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/38mm_hp_rms/38-120/38-120_g339n-p_assy.pdf
+  notes:
+  - grain count inferred from liner 1.875" / grain 1.815"
+  - exit diameter assumed from nozzle family 01500
+  - core_in inferred from prop mass 49g @ RCS - Warp 9 dens=1641, snapped to 0.687
 - designation: G61W
-  enabled: false
+  enabled: true
   case: RMS-38/120
   prop_info: White Lightning
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: G61W__38_120_g61w-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 1
+    od_in: 1.308
+    length_in: 1.815
+    core_in: 0.5
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.136
+    exit_in: 0.562
     throat_length_in: null
-    part_number: null
+    part_number: 01400-3
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 110.5
     burn_time_s: 2.04
     availability: regular
+    prop_weight_g: 62.3
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/38mm_hp_rms/38-120/38_120_g61w-l_assy.pdf
+  notes:
+  - grain count inferred from liner 1.875" / grain 1.815"
+  - exit diameter assumed from nozzle family 01400
+  - core_in inferred from prop mass 62.3g @ RCS - White Lightning dens=1820, snapped to 0.5
 - designation: G67R
-  enabled: false
+  enabled: true
   case: RMS-38/120
   prop_info: Redline
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: G67R__38-120_g67r-m_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 1
+    od_in: 1.308
+    length_in: 1.815
+    core_in: 0.5
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.136
+    exit_in: 0.562
     throat_length_in: null
-    part_number: null
+    part_number: 01400-3
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 110
     burn_time_s: 1.64179104477612
     availability: regular
+    prop_weight_g: 60
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/38mm_hp_rms/38-120/38-120_g67r-m_assy.pdf
+  notes:
+  - grain count inferred from liner 1.875" / grain 1.815"
+  - exit diameter assumed from nozzle family 01400
+  - core_in inferred from prop mass 60g @ RCS - Redline dens=1730, snapped to 0.5
 - designation: G69N
   enabled: false
   case: RMS-38/120
   prop_info: Warp 9
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: G69N__38_120_g69n-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 1
+    od_in: 1.308
+    length_in: 1.815
+    core_in: 0.312
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.812
     throat_length_in: null
-    part_number: null
+    part_number: 03581-8
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 136.7
     burn_time_s: 1.88
     availability: regular
+    prop_weight_g: 62.199999999999996
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/38mm_hp_rms/38-120/38_120_g69n-p_assy.pdf
+  notes:
+  - grain count inferred from liner 1.875" / grain 1.815"
+  - core_in inferred from prop mass 62.199999999999996g @ RCS - Warp 9 dens=1641, snapped to 0.312
+  - exit_in from PN/diameter default (0.812)
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: H112J
-  enabled: false
+  enabled: true
   case: RMS-38/360
   prop_info: Blackjack
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: H112J__38-360_h112j-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 3
+    od_in: 1.308
+    length_in: 1.815
+    core_in: 0.625
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.161
+    exit_in: 0.625
     throat_length_in: null
-    part_number: null
+    part_number: 01450-3
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 261.1
     burn_time_s: 2.92
     availability: regular
+    prop_weight_g: 191.2
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/38mm_hp_rms/38-360/38-360_h112j-l_assy.pdf
+  notes:
+  - grain count inferred from liner 5.625" / grain 1.815"
+  - exit diameter assumed from nozzle family 01450
+  - core_in inferred from prop mass 191.2g @ RCS - Black Jack dens=2086, snapped to 0.625
 - designation: H123W
   enabled: false
   case: RMS-38/240
   prop_info: White Lightning
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: H123W__38-240_h123w-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 2
+    od_in: 1.308
+    length_in: 1.815
+    core_in: 0.437
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.812
     throat_length_in: null
     part_number: null
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 223.6
     burn_time_s: 1.76
     availability: regular
+    prop_weight_g: 128.7
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/38mm_hp_rms/38-240/38-240_h123w-l_assy.pdf
+  notes:
+  - grain count inferred from liner 3.75" / grain 1.815"
+  - core_in inferred from prop mass 128.7g @ RCS - White Lightning dens=1820, snapped to 0.437
+  - exit_in from PN/diameter default (0.812)
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: H130W
   enabled: false
   case: RMS-38/240
@@ -1198,93 +1642,129 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.812
     throat_length_in: null
     part_number: null
   thrustcurve:
     tot_impulse_Ns: 210
     burn_time_s: 1.65
     availability: regular
+    prop_weight_g: 120
+  notes:
+  - exit_in from PN/diameter default (0.812)
+  - 'incomplete geometry: grains.count, grains.od_in, grains.length_in, grains.core_in, nozzle.throat_in'
 - designation: H148R
   enabled: false
   case: RMS-38/240
   prop_info: Redline
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: H148R__38-240_h148r-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 2
+    od_in: 1.308
+    length_in: 1.815
+    core_in: 0.437
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.812
     throat_length_in: null
-    part_number: null
+    part_number: 03581-5
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 206
     burn_time_s: 1.39189189189189
     availability: regular
+    prop_weight_g: 122
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/38mm_hp_rms/38-240/38-240_h148r-l_assy.pdf
+  notes:
+  - grain count inferred from liner 3.75" / grain 1.815"
+  - core_in inferred from prop mass 122g @ RCS - Redline dens=1730, snapped to 0.437
+  - exit_in from PN/diameter default (0.812)
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: H170M
-  enabled: false
+  enabled: true
   case: RMS-38/360
   prop_info: Metalstorm
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: H170M__c294abab-86d5-4024-bc4e-0d35158c3780_38-360_h170m-14a_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 2
+    od_in: 1.308
+    length_in: 2.723
+    core_in: 0.438
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.228
+    exit_in: 0.688
     throat_length_in: null
-    part_number: null
+    part_number: 01500-5
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 319.9
     burn_time_s: 1.91
     availability: regular
+    prop_weight_g: 182.5
+  assembly_pdf_url: https://www.aerotech-rocketry.com/uploads/c294abab-86d5-4024-bc4e-0d35158c3780_38-360_h170m-14a_assy.pdf
+  notes:
+  - grain count inferred from liner 5.625" / grain 2.723"
+  - exit diameter assumed from nozzle family 01500
 - designation: H178DM
   enabled: false
   case: RMS-38/360
   prop_info: Dark Matter
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: H178DM__f4ff4377-b8a0-4c97-99f7-9e6924c6102e_38-360_h178dm-14a_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 2
+    od_in: 1.308
+    length_in: 2.723
+    core_in: 0.438
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.812
     throat_length_in: null
     part_number: null
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 283
     burn_time_s: 1.74
     availability: regular
+    prop_weight_g: 177
+  assembly_pdf_url: https://www.aerotech-rocketry.com/uploads/f4ff4377-b8a0-4c97-99f7-9e6924c6102e_38-360_h178dm-14a_assy.pdf
+  notes:
+  - grain count inferred from liner 5.625" / grain 2.723"
+  - exit_in from PN/diameter default (0.812)
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: H242T
-  enabled: false
+  enabled: true
   case: RMS-38/240
   prop_info: Blue Thunder
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: H242T__38-240_h242t-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 2
+    od_in: 1.308
+    length_in: 1.815
+    core_in: 0.437
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.228
+    exit_in: 0.688
     throat_length_in: null
-    part_number: null
+    part_number: 01500-5
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 231.7
     burn_time_s: 1.06
     availability: regular
+    prop_weight_g: 114.7
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/38mm_hp_rms/38-240/38-240_h242t-l_assy.pdf
+  notes:
+  - grain count inferred from liner 3.75" / grain 1.815"
+  - exit diameter assumed from nozzle family 01500
+  - core_in inferred from prop mass 114.7g @ RCS - Blue Thunder dens=1625, snapped to 0.437
 - designation: H550ST
   enabled: false
   case: RMS-38/360
@@ -1298,133 +1778,188 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.812
     throat_length_in: null
     part_number: null
   thrustcurve:
     tot_impulse_Ns: 320
     burn_time_s: 0.57
     availability: regular
+    prop_weight_g: 145
+  notes:
+  - exit_in from PN/diameter default (0.812)
+  - 'incomplete geometry: grains.count, grains.od_in, grains.length_in, grains.core_in, nozzle.throat_in'
 - designation: H669N
   enabled: false
   case: RMS-38/240
   prop_info: Warp 9
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: H669N__38-240_h669n-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 2
+    od_in: 1.308
+    length_in: 1.815
+    core_in: 0.687
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.812
     throat_length_in: null
-    part_number: null
+    part_number: 03581-6
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 221
     burn_time_s: 0.339
     availability: regular
+    prop_weight_g: 98
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/38mm_hp_rms/38-240/38-240_h669n-p_assy.pdf
+  notes:
+  - grain count inferred from liner 3.75" / grain 1.815"
+  - core_in inferred from prop mass 98g @ RCS - Warp 9 dens=1641, snapped to 0.687
+  - exit_in from PN/diameter default (0.812)
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: H73J
   enabled: false
   case: RMS-38/240
   prop_info: Blackjack
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: H73J__38-240_h73j-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 2
+    od_in: 1.308
+    length_in: 1.815
+    core_in: 0.5
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.812
     throat_length_in: null
-    part_number: null
+    part_number: 03581-4
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 185.6
     burn_time_s: 2.55
     availability: regular
+    prop_weight_g: 142.7
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/38mm_hp_rms/38-240/38-240_h73j-l_assy.pdf
+  notes:
+  - grain count inferred from liner 3.75" / grain 1.815"
+  - core_in inferred from prop mass 142.7g @ RCS - Black Jack dens=2086, snapped to 0.5
+  - exit_in from PN/diameter default (0.812)
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: H999N
-  enabled: false
+  enabled: true
   case: RMS-38/360
   prop_info: Warp 9
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: H999N__38-360_h999n-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 3
+    od_in: 1.308
+    length_in: 1.815
+    core_in: 0.687
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.359
+    exit_in: 0.812
     throat_length_in: null
-    part_number: null
+    part_number: 01550-2
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 319.9
     burn_time_s: 0.32022022022022
     availability: regular
+    prop_weight_g: 147
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/38mm_hp_rms/38-360/38-360_h999n-p_assy.pdf
+  notes:
+  - grain count inferred from liner 5.625" / grain 1.815"
+  - exit diameter assumed from nozzle family 01550
+  - core_in inferred from prop mass 147g @ RCS - Warp 9 dens=1641, snapped to 0.687
 - designation: I1299N
-  enabled: false
+  enabled: true
   case: RMS-38/480
   prop_info: Warp 9
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: I1299N__38-480_i1299n-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 3
+    od_in: 1.308
+    length_in: 2.42
+    core_in: 0.687
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.404
+    exit_in: 0.812
     throat_length_in: null
-    part_number: null
+    part_number: 02065-4
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 422.95
     burn_time_s: 0.316
     availability: regular
+    prop_weight_g: 192
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/38mm_hp_rms/38-480/38-480_i1299n-p_assy.pdf
+  notes:
+  - grain count inferred from liner 7.5" / grain 2.42"
+  - core_in inferred from prop mass 192g @ RCS - Warp 9 dens=1641, snapped to 0.687
+  - exit_in from PN/diameter default (0.812)
 - designation: I154J
   enabled: false
   case: RMS-38/480
   prop_info: Blackjack
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: I154J__38-480_i154j-m_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 4
+    od_in: 1.308
+    length_in: 1.815
+    core_in: 0.625
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.812
     throat_length_in: null
-    part_number: null
+    part_number: 03581-4
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 378
     burn_time_s: 2.99
     availability: regular
+    prop_weight_g: 252.8
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/38mm_hp_rms/38-480/38-480_i154j-m_assy.pdf
+  notes:
+  - grain count inferred from liner 7.5" / grain 1.815"
+  - core_in inferred from prop mass 252.8g @ RCS - Black Jack dens=2086, snapped to 0.625
+  - exit_in from PN/diameter default (0.812)
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: I161W
-  enabled: false
+  enabled: true
   case: RMS-38/360
   prop_info: White Lightning
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: I161W__38-360_i161w-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 3
+    od_in: 1.308
+    length_in: 1.815
+    core_in: 0.437
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.228
+    exit_in: 0.688
     throat_length_in: null
-    part_number: null
+    part_number: 01500-5
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 328.7
     burn_time_s: 1.82
     availability: regular
+    prop_weight_g: 193.2
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/38mm_hp_rms/38-360/38-360_i161w-l_assy.pdf
+  notes:
+  - grain count inferred from liner 5.625" / grain 1.815"
+  - exit diameter assumed from nozzle family 01500
+  - core_in inferred from prop mass 193.2g @ RCS - White Lightning dens=1820, snapped to 0.437
 - designation: I180W
   enabled: false
   case: RMS-38/360
@@ -1438,339 +1973,472 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.812
     throat_length_in: null
     part_number: null
   thrustcurve:
     tot_impulse_Ns: 326
     burn_time_s: 1.8
     availability: regular
+    prop_weight_g: 180
+  notes:
+  - exit_in from PN/diameter default (0.812)
+  - 'incomplete geometry: grains.count, grains.od_in, grains.length_in, grains.core_in, nozzle.throat_in'
 - designation: I195J
   enabled: false
   case: RMS-38/600
   prop_info: Blackjack
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: I195J__38-600_i195j-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 5
+    od_in: 1.308
+    length_in: 1.815
+    core_in: 0.687
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.812
     throat_length_in: null
     part_number: null
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 426.1
     burn_time_s: 2.1
     availability: regular
+    prop_weight_g: 301
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/38mm_hp_rms/38-600/38-600_i195j-l_assy.pdf
+  notes:
+  - grain count inferred from liner 9.375" / grain 1.815"
+  - core_in inferred from prop mass 301g @ RCS - Black Jack dens=2086, snapped to 0.687
+  - exit_in from PN/diameter default (0.812)
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: I211W
-  enabled: false
+  enabled: true
   case: RMS-38/480
   prop_info: White Lightning
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: I211W__38-480_i211w-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 4
+    od_in: 1.308
+    length_in: 1.815
+    core_in: 0.5
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.266
+    exit_in: 0.688
     throat_length_in: null
-    part_number: null
+    part_number: 01500-6
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 441.6
     burn_time_s: 1.72
     availability: regular
+    prop_weight_g: 251.3
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/38mm_hp_rms/38-480/38-480_i211w-l_assy.pdf
+  notes:
+  - grain count inferred from liner 7.5" / grain 1.815"
+  - exit diameter assumed from nozzle family 01500
+  - core_in inferred from prop mass 251.3g @ RCS - White Lightning dens=1820, snapped to 0.5
 - designation: I218R
-  enabled: false
+  enabled: true
   case: RMS-38/360
   prop_info: Redline
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: I218R__38-360_i218r-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 3
+    od_in: 1.308
+    length_in: 1.815
+    core_in: 0.562
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.228
+    exit_in: 0.688
     throat_length_in: null
-    part_number: null
+    part_number: 01500-5
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 319.63
     burn_time_s: 1.51
     availability: regular
+    prop_weight_g: 172.7
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/38mm_hp_rms/38-360/38-360_i218r-l_assy.pdf
+  notes:
+  - grain count inferred from liner 5.625" / grain 1.815"
+  - exit diameter assumed from nozzle family 01500
+  - core_in inferred from prop mass 172.7g @ RCS - Redline dens=1730, snapped to 0.562
 - designation: I225FJ
-  enabled: false
+  enabled: true
   case: RMS-38/480
   prop_info: Black Max
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: I225FJ__38-480_i225fj-m_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 4
+    od_in: 1.308
+    length_in: 1.815
+    core_in: 0.625
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.266
+    exit_in: 0.688
     throat_length_in: null
-    part_number: null
+    part_number: 01500-6
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 367.89
     burn_time_s: 1.59
     availability: regular
+    prop_weight_g: 264
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/38mm_hp_rms/38-480/38-480_i225fj-m_assy.pdf
+  notes:
+  - grain count inferred from liner 7.5" / grain 1.815"
+  - exit diameter assumed from nozzle family 01500
+  - core_in inferred from prop mass 264g @ RCS - Black Jack dens=2086, snapped to 0.625
 - designation: I245G
-  enabled: false
+  enabled: true
   case: RMS-38/360
   prop_info: Mojave Green
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: I245G__38-360_i245g-m_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 3
+    od_in: 1.308
+    length_in: 1.815
+    core_in: 0.438
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.25
+    exit_in: 0.688
     throat_length_in: null
-    part_number: null
+    part_number: 01500-8
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 351
     burn_time_s: 1.4
     availability: regular
+    prop_weight_g: 181.3
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/38mm_hp_rms/38-360/38-360_i245g-m_assy.pdf
+  notes:
+  - grain count inferred from liner 5.625" / grain 1.815"
+  - exit diameter assumed from nozzle family 01500
 - designation: I284W
-  enabled: false
+  enabled: true
   case: RMS-38/600
   prop_info: White Lightning
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: I284W__38-600_i284w-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 5
+    od_in: 1.308
+    length_in: 1.815
+    core_in: 0.5
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.266
+    exit_in: 0.688
     throat_length_in: null
-    part_number: null
+    part_number: 01500-6
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 607.3
     burn_time_s: 1.94
     availability: regular
+    prop_weight_g: 315.9
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/38mm_hp_rms/38-600/38-600_i284w-l_assy.pdf
+  notes:
+  - grain count inferred from liner 9.375" / grain 1.815"
+  - exit diameter assumed from nozzle family 01500
+  - core_in inferred from prop mass 315.9g @ RCS - White Lightning dens=1820, snapped to 0.5
 - designation: I285R
-  enabled: false
+  enabled: true
   case: RMS-38/480
   prop_info: Redline
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: I285R__38-480_i285r-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 4
+    od_in: 1.308
+    length_in: 1.815
+    core_in: 0.562
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.266
+    exit_in: 0.688
     throat_length_in: null
-    part_number: null
+    part_number: 01500-6
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 420
     burn_time_s: 1.47
     availability: regular
+    prop_weight_g: 230.2
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/38mm_hp_rms/38-480/38-480_i285r-l_assy.pdf
+  notes:
+  - grain count inferred from liner 7.5" / grain 1.815"
+  - exit diameter assumed from nozzle family 01500
+  - core_in inferred from prop mass 230.2g @ RCS - Redline dens=1730, snapped to 0.562
 - designation: I300T
-  enabled: false
+  enabled: true
   case: RMS-38/480
   prop_info: Blue Thunder
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: I300T__38-480_i300t-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 4
+    od_in: 1.308
+    length_in: 1.815
+    core_in: 0.5
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.313
+    exit_in: 0.688
     throat_length_in: null
-    part_number: null
+    part_number: 01500-7
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 426.51
     burn_time_s: 1.42
     availability: regular
+    prop_weight_g: 221.6
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/38mm_hp_rms/38-480/38-480_i300t-l_assy.pdf
+  notes:
+  - grain count inferred from liner 7.5" / grain 1.815"
+  - exit diameter assumed from nozzle family 01500
+  - core_in inferred from prop mass 221.6g @ RCS - Blue Thunder dens=1625, snapped to 0.5
 - designation: I305FJ
-  enabled: false
+  enabled: true
   case: RMS-38/600
   prop_info: Black Max
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: I305FJ__38-600_i305fj-m_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 5
+    od_in: 1.308
+    length_in: 1.815
+    core_in: 0.625
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.266
+    exit_in: 0.688
     throat_length_in: null
-    part_number: null
+    part_number: 01500-6
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 452.1
     burn_time_s: 1.44
     availability: regular
+    prop_weight_g: 330
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/38mm_hp_rms/38-600/38-600_i305fj-m_assy.pdf
+  notes:
+  - grain count inferred from liner 9.375" / grain 1.815"
+  - exit diameter assumed from nozzle family 01500
+  - core_in inferred from prop mass 330g @ RCS - Black Jack dens=2086, snapped to 0.625
 - designation: I327DM
-  enabled: false
+  enabled: true
   case: RMS-38/720
   prop_info: Dark Matter
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: I327DM__7530de20-d7fa-4bf3-b348-f8d1588b2c9c_38-720_i327dm-14a_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 4
+    od_in: 1.308
+    length_in: 2.723
+    core_in: 0.438
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.261
+    exit_in: 0.688
     throat_length_in: null
-    part_number: null
+    part_number: 01500-8
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 539
     burn_time_s: 1.72
     availability: regular
+    prop_weight_g: 354
+  assembly_pdf_url: https://www.aerotech-rocketry.com/uploads/7530de20-d7fa-4bf3-b348-f8d1588b2c9c_38-720_i327dm-14a_assy.pdf
+  notes:
+  - grain count inferred from liner 11.25" / grain 2.723"
+  - exit diameter assumed from nozzle family 01500
 - designation: I357T
-  enabled: false
+  enabled: true
   case: RMS-38/360
   prop_info: Blue Thunder
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: I357T__38-360_i357t-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 3
+    od_in: 1.308
+    length_in: 1.815
+    core_in: 0.437
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.266
+    exit_in: 0.688
     throat_length_in: null
-    part_number: null
+    part_number: 01500-6
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 342
     burn_time_s: 1
     availability: regular
+    prop_weight_g: 174.4
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/38mm_hp_rms/38-360/38-360_i357t-l_assy.pdf
+  notes:
+  - grain count inferred from liner 5.625" / grain 1.815"
+  - exit diameter assumed from nozzle family 01500
+  - core_in inferred from prop mass 174.4g @ RCS - Blue Thunder dens=1625, snapped to 0.437
 - designation: I364FJ
   enabled: false
   case: RMS-38/720
   prop_info: Black Max
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: I364FJ__38-720_i364fj-m_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 6
+    od_in: 1.308
+    length_in: 1.815
+    core_in: 0.625
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.812
     throat_length_in: null
-    part_number: null
+    part_number: 03581-1
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 570.13
     burn_time_s: 1.52
     availability: regular
+    prop_weight_g: 396
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/38mm_hp_rms/38-720/38-720_i364fj-m_assy.pdf
+  notes:
+  - grain count inferred from liner 11.25" / grain 1.815"
+  - core_in inferred from prop mass 396g @ RCS - Black Jack dens=2086, snapped to 0.625
+  - exit_in from PN/diameter default (0.812)
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: I366R
   enabled: false
   case: RMS-38/600
   prop_info: Redline
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: I366R__38-600_i366r-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 5
+    od_in: 1.308
+    length_in: 1.815
+    core_in: 0.5
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.812
     throat_length_in: null
-    part_number: null
+    part_number: 03581-5
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 539
     burn_time_s: 1.52
     availability: regular
+    prop_weight_g: 300
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/38mm_hp_rms/38-600/38-600_i366r-l_assy.pdf
+  notes:
+  - grain count inferred from liner 9.375" / grain 1.815"
+  - core_in inferred from prop mass 300g @ RCS - Redline dens=1730, snapped to 0.5
+  - exit_in from PN/diameter default (0.812)
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: I435T
-  enabled: false
+  enabled: true
   case: RMS-38/600
   prop_info: Blue Thunder
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: I435T__38-600_i435T-m_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 5
+    od_in: 1.308
+    length_in: 1.815
+    core_in: 0.562
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.313
+    exit_in: 0.812
     throat_length_in: null
-    part_number: null
+    part_number: 01550-1
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 568.9
     burn_time_s: 1.1
     availability: regular
+    prop_weight_g: 269.9
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/38mm_hp_rms/38-600/38-600_i435T-m_assy.pdf
+  notes:
+  - grain count inferred from liner 9.375" / grain 1.815"
+  - exit diameter assumed from nozzle family 01550
+  - core_in inferred from prop mass 269.9g @ RCS - Blue Thunder dens=1625, snapped to 0.562
 - designation: I49N
   enabled: false
   case: RMS-38/360
   prop_info: Warp 9
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: I49N__38-360_i49n-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
+    count: 1
+    od_in: 1.308
+    length_in: 5.563
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.625
     throat_length_in: null
-    part_number: null
+    part_number: '01450'
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 383
     burn_time_s: 7.68
     availability: regular
+    prop_weight_g: 205
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/38mm_hp_rms/38-360/38-360_i49n-p_assy.pdf
+  notes:
+  - grain count inferred from liner 5.625" / grain 5.563"
+  - exit diameter assumed from nozzle family 01450
+  - 'incomplete geometry: grains.core_in, nozzle.throat_in'
 - designation: I59WN
   enabled: false
   case: RMS-38/480
   prop_info: White Lightning/Warp 9
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: I59WN__38-480_i59wn-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
+    count: 1
+    od_in: 1.308
+    length_in: 5.563
     core_in: null
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.156
+    exit_in: 0.812
     throat_length_in: null
-    part_number: null
+    part_number: 02065-4
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 486
     burn_time_s: 7.99
     availability: regular
+    prop_weight_g: 272
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/38mm_hp_rms/38-480/38-480_i59wn-p_assy.pdf
+  notes:
+  - grain count inferred from liner 7.5" / grain 5.563"
+  - exit_in from PN/diameter default (0.812)
+  - 'incomplete geometry: grains.core_in'
 - designation: I600R
   enabled: false
   case: RMS-38/720
   prop_info: Redline
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: I600R__38-720_i600r-m_assy.pdf
   grains:
     count: null
     od_in: null
@@ -1778,133 +2446,192 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.812
     throat_length_in: null
-    part_number: null
+    part_number: '01550'
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 597.3
     burn_time_s: 1.09
     availability: regular
+    prop_weight_g: 324
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/38mm_hp_rms/38-720/38-720_i600r-m_assy.pdf
+  notes:
+  - nozzle blank PN 01550 from NEW L2 assembly
+  - exit diameter assumed from nozzle family 01550
+  - 'incomplete geometry: grains.count, grains.od_in, grains.length_in, grains.core_in, nozzle.throat_in'
 - designation: J340M
   enabled: false
   case: RMS-38/720
   prop_info: Metalstorm
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: J340M__eb96faa0-863a-4aa6-b245-49a6cdc22f6d_38-720_j340m-14a_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 4
+    od_in: 1.308
+    length_in: 2.723
+    core_in: 0.438
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.812
     throat_length_in: null
-    part_number: null
+    part_number: '01550'
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 651.68
     burn_time_s: 1.836
     availability: regular
+    prop_weight_g: 365
+  assembly_pdf_url: https://www.aerotech-rocketry.com/uploads/eb96faa0-863a-4aa6-b245-49a6cdc22f6d_38-720_j340m-14a_assy.pdf
+  notes:
+  - grain count inferred from liner 11.25" / grain 2.723"
+  - exit diameter assumed from nozzle family 01550
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: J350W
   enabled: false
   case: RMS-38/720
   prop_info: White Lightning
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: J350W__38-720_j350w-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 6
+    od_in: 1.308
+    length_in: 1.815
+    core_in: 0.5
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.812
     throat_length_in: null
-    part_number: null
+    part_number: '01550'
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 700
     burn_time_s: 1.5
     availability: regular
+    prop_weight_g: 375.1
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/38mm_hp_rms/38-720/38-720_j350w-l_assy.pdf
+  notes:
+  - grain count inferred from liner 11.25" / grain 1.815"
+  - nozzle blank PN 01550 from NEW L2 assembly
+  - exit diameter assumed from nozzle family 01550
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: J350W-OLD
   enabled: false
   case: RMS-38/720
   prop_info: White Lightning
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: J350W-OLD__38-720_j350w-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 6
+    od_in: 1.308
+    length_in: 1.815
+    core_in: 0.5
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.812
     throat_length_in: null
-    part_number: null
+    part_number: '01550'
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 697.4
     burn_time_s: 1.78
     availability: OOP
+    prop_weight_g: 381.1
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/38mm_hp_rms/38-720/38-720_j350w-l_assy.pdf
+  notes:
+  - grain count inferred from liner 11.25" / grain 1.815"
+  - nozzle blank PN 01550 from NEW L2 assembly
+  - exit diameter assumed from nozzle family 01550
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: J420R
   enabled: false
   case: RMS-38/720
   prop_info: Redline
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: J420R__38-720_j420r-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 6
+    od_in: 1.308
+    length_in: 1.815
+    core_in: 0.562
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.812
     throat_length_in: null
-    part_number: null
+    part_number: 03581-5
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 658
     burn_time_s: 1.56666666666667
     availability: regular
+    prop_weight_g: 345
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/38mm_hp_rms/38-720/38-720_j420r-l_assy.pdf
+  notes:
+  - grain count inferred from liner 11.25" / grain 1.815"
+  - core_in inferred from prop mass 345g @ RCS - Redline dens=1730, snapped to 0.562
+  - exit_in from PN/diameter default (0.812)
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: J500G
-  enabled: false
+  enabled: true
   case: RMS-38/720
   prop_info: Mojave Green
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: J500G__38-720_j500g-m_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 6
+    od_in: 1.308
+    length_in: 1.815
+    core_in: 0.438
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.359
+    exit_in: 0.812
     throat_length_in: null
-    part_number: null
+    part_number: 01550-2
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 723
     burn_time_s: 1.4
     availability: regular
+    prop_weight_g: 362.6
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/38mm_hp_rms/38-720/38-720_j500g-m_assy.pdf
+  notes:
+  - grain count inferred from liner 11.25" / grain 1.815"
+  - exit diameter assumed from nozzle family 01550
+  - throat_in copied from other assembly with PN 01550-2
 - designation: J510W
-  enabled: false
+  enabled: true
   case: RMS-38/1320
   prop_info: White Lightning
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: J510W__362d86a9-257b-4c33-9c95-956f825873dd_HP_38-1320_Assy_J510W-L_.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 6
+    od_in: 1.308
+    length_in: 3.328
+    core_in: 0.5
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.375
+    exit_in: 0.812
     throat_length_in: null
-    part_number: null
+    part_number: 01550-4
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 1162
     burn_time_s: 2.27
     availability: regular
+    prop_weight_g: 662
+  assembly_pdf_url: https://www.aerotech-rocketry.com/uploads/362d86a9-257b-4c33-9c95-956f825873dd_HP
+    38-1320 Assy (J510W-L).pdf
+  notes:
+  - grain count inferred from liner 20.625" / grain 3.328"
+  - exit diameter assumed from nozzle family 01550
 - designation: J520W
   enabled: false
   case: RMS-38/1080
@@ -1918,434 +2645,611 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.812
     throat_length_in: null
     part_number: null
   thrustcurve:
     tot_impulse_Ns: 671.3
     burn_time_s: 1.38
     availability: regular
+    prop_weight_g: 381
+  notes:
+  - exit_in from PN/diameter default (0.812)
+  - 'incomplete geometry: grains.count, grains.od_in, grains.length_in, grains.core_in, nozzle.throat_in'
 - designation: J570W
-  enabled: false
+  enabled: true
   case: RMS-38/1080
   prop_info: White Lightning
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: J570W__38-1080_j570w-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 9
+    od_in: 1.308
+    length_in: 1.815
+    core_in: 0.562
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.359
+    exit_in: 0.812
     throat_length_in: null
-    part_number: null
+    part_number: 01550-2
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 973.1
     burn_time_s: 1.91
     availability: regular
+    prop_weight_g: 535.8
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/38mm_hp_rms/38-1080/38-1080_j570w-l_assy.pdf
+  notes:
+  - grain count inferred from liner 16.875" / grain 1.815"
+  - exit diameter assumed from nozzle family 01550
+  - core_in inferred from prop mass 535.8g @ RCS - White Lightning dens=1820, snapped to 0.562
 - designation: J575FJ
-  enabled: false
+  enabled: true
   case: RMS-38/1080
   prop_info: Black Max
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: J575FJ__38-1080_j575fj-m_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 9
+    od_in: 1.308
+    length_in: 1.815
+    core_in: 0.5
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.359
+    exit_in: 0.812
     throat_length_in: null
-    part_number: null
+    part_number: 01550-2
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 798.116
     burn_time_s: 1.34
     availability: regular
+    prop_weight_g: 576
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/38mm_hp_rms/38-1080/38-1080_j575fj-m_assy.pdf
+  notes:
+  - grain count inferred from liner 16.875" / grain 1.815"
+  - exit diameter assumed from nozzle family 01550
 - designation: J825R
-  enabled: false
+  enabled: true
   case: RMS-38/1080
   prop_info: Redline
   diameter_mm: 38
-  assembly_pdf: null
+  assembly_pdf: J825R__38-1080_j825r-m_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 8
+    od_in: 1.308
+    length_in: 2.042
+    core_in: 0.531
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.359
+    exit_in: 0.812
     throat_length_in: null
-    part_number: null
+    part_number: 01550-2
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 974.9
     burn_time_s: 1.15
     availability: regular
+    prop_weight_g: 500
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/38mm_hp_rms/38-1080/38-1080_j825r-m_assy.pdf
+  notes:
+  - grain count inferred from liner 16.875" / grain 2.042"
+  - exit diameter assumed from nozzle family 01550
 - designation: I115W
   enabled: false
   case: RMS-54/426
   prop_info: White Lightning
   diameter_mm: 54
-  assembly_pdf: null
+  assembly_pdf: I115W__54-426_i115w-m_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 1
+    od_in: 1.87
+    length_in: 3.285
+    core_in: 0.812
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.25
     throat_length_in: null
-    part_number: null
+    part_number: 03000-1
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 412
     burn_time_s: 3.58260869565217
     availability: regular
+    prop_weight_g: 219
+  likely_medusa: true
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/54mm_hp_rms/54-426/54-426_i115w-m_assy.pdf
+  notes:
+  - grain count inferred from liner 3.627" / grain 3.285"
+  - drawing indicates Medusa / multi-throat nozzle
+  - core_in inferred from prop mass 219g @ RCS - White Lightning dens=1820, snapped to 0.812
+  - exit_in from PN/diameter default (1.25)
 - designation: I117FJ
   enabled: false
   case: RMS-54/426
   prop_info: Black Max
   diameter_mm: 54
-  assembly_pdf: null
+  assembly_pdf: I117FJ__54-426_i117fj-m_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 1
+    od_in: 1.87
+    length_in: 3.285
+    core_in: 0.875
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.25
     throat_length_in: null
-    part_number: null
+    part_number: 03000-1
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 361
     burn_time_s: 3.1
     availability: regular
+    prop_weight_g: 243
+  likely_medusa: true
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/54mm_hp_rms/54-426/54-426_i117fj-m_assy.pdf
+  notes:
+  - grain count inferred from liner 3.627" / grain 3.285"
+  - drawing indicates Medusa / multi-throat nozzle
+  - core_in inferred from prop mass 243g @ RCS - Black Jack dens=2086, snapped to 0.875
+  - exit_in from PN/diameter default (1.25)
 - designation: I170G
   enabled: false
   case: RMS-54/426
   prop_info: Mojave Green
   diameter_mm: 54
-  assembly_pdf: null
+  assembly_pdf: I170G__4d2c06cc-316b-45c4-ad13-f997591bc935_54-426_i170g-10a_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 1
+    od_in: 1.87
+    length_in: 3.285
+    core_in: 0.75
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.25
     throat_length_in: null
-    part_number: null
+    part_number: 02070-1
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 418.54
     burn_time_s: 2.4
     availability: regular
+    prop_weight_g: 227
+  assembly_pdf_url: https://www.aerotech-rocketry.com/uploads/4d2c06cc-316b-45c4-ad13-f997591bc935_54-426_i170g-10a_assy.pdf
+  notes:
+  - grain count inferred from liner 3.755" / grain 3.285"
+  - core_in inferred from prop mass 227g @ RCS - Mojave Green dens=1808, snapped to 0.75
+  - exit_in from PN/diameter default (1.25)
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: I215R
   enabled: false
   case: RMS-54/426
   prop_info: Redline
   diameter_mm: 54
-  assembly_pdf: null
+  assembly_pdf: I215R__54-426_i215r-m_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 1
+    od_in: 1.87
+    length_in: 3.285
+    core_in: 0.812
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.25
     throat_length_in: null
-    part_number: null
+    part_number: 03000-1
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 399
     burn_time_s: 1.85581395348837
     availability: regular
+    prop_weight_g: 208
+  likely_medusa: true
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/54mm_hp_rms/54-426/54-426_i215r-m_assy.pdf
+  notes:
+  - grain count inferred from liner 3.627" / grain 3.285"
+  - drawing indicates Medusa / multi-throat nozzle
+  - core_in inferred from prop mass 208g @ RCS - Redline dens=1730, snapped to 0.812
+  - exit_in from PN/diameter default (1.25)
 - designation: I229T
   enabled: false
   case: RMS-54/426
   prop_info: Blue Thunder
   diameter_mm: 54
-  assembly_pdf: null
+  assembly_pdf: I229T__54-426_i229t-m_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 1
+    od_in: 1.87
+    length_in: 3.285
+    core_in: 0.812
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.25
     throat_length_in: null
-    part_number: null
+    part_number: 03000-1
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 407
     burn_time_s: 1.77729257641921
     availability: regular
+    prop_weight_g: 196
+  likely_medusa: true
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/54mm_hp_rms/54-426/54-426_i229t-m_assy.pdf
+  notes:
+  - grain count inferred from liner 3.627" / grain 3.285"
+  - drawing indicates Medusa / multi-throat nozzle
+  - core_in inferred from prop mass 196g @ RCS - Blue Thunder dens=1625, snapped to 0.812
+  - exit_in from PN/diameter default (1.25)
 - designation: I599N
   enabled: false
   case: RMS-54/426
   prop_info: Warp 9
   diameter_mm: 54
-  assembly_pdf: null
+  assembly_pdf: I599N__54-426_i599n-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 1
+    od_in: 1.87
+    length_in: 3.285
+    core_in: 0.812
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.25
     throat_length_in: null
-    part_number: null
+    part_number: 03000-1
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 404.87
     burn_time_s: 0.6
     availability: regular
+    prop_weight_g: 195
+  likely_medusa: true
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/54mm_hp_rms/54-426/54-426_i599n-p_assy.pdf
+  notes:
+  - grain count inferred from liner 3.627" / grain 3.285"
+  - drawing indicates Medusa / multi-throat nozzle
+  - core_in inferred from prop mass 195g @ RCS - Warp 9 dens=1641, snapped to 0.812
+  - exit_in from PN/diameter default (1.25)
 - designation: J1299N
-  enabled: false
+  enabled: true
   case: RMS-54/852
   prop_info: Warp 9
   diameter_mm: 54
-  assembly_pdf: null
+  assembly_pdf: J1299N__54-852_j1299n-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 2
+    od_in: 1.87
+    length_in: 3.285
+    core_in: 0.875
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.562
+    exit_in: 1.25
     throat_length_in: null
-    part_number: null
+    part_number: 01670-2
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 843.4
     burn_time_s: 0.653
     availability: regular
+    prop_weight_g: 371.6
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/54mm_hp_rms/54-852/54-852_j1299n-p_assy.pdf
+  notes:
+  - grain count inferred from liner 6.95" / grain 3.285"
+  - exit diameter assumed from nozzle family 01670
+  - core_in inferred from prop mass 371.6g @ RCS - Warp 9 dens=1641, snapped to 0.875
 - designation: J135W
   enabled: false
   case: RMS-54/1280
   prop_info: White Lightning
   diameter_mm: 54
   likely_medusa: true
-  assembly_pdf: null
+  assembly_pdf: J135W__54-1280_j135w-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 1
+    od_in: 1.75
+    length_in: 9.968
+    core_in: 0.562
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.25
     throat_length_in: null
-    part_number: null
+    part_number: 01700-3
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   notes:
-  - Likely Medusa / multi-throat historically — keep disabled until single-throat geometry is confirmed.
+  - "Likely Medusa / multi-throat historically \u2014 keep disabled until single-throat geometry is confirmed."
+  - grain count inferred from liner 9.968" / grain 9.968"
+  - drawing indicates Medusa / multi-throat nozzle
+  - exit diameter assumed from nozzle family 01700
+  - core_in inferred from prop mass 633g @ RCS - White Lightning dens=1820, snapped to 0.562
   thrustcurve:
     tot_impulse_Ns: 1069
     burn_time_s: 6.83
     availability: regular
+    prop_weight_g: 633
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/54mm_hp_rms/54-1280/54-1280_j135w-l_assy.pdf
 - designation: J1799N
-  enabled: false
+  enabled: true
   case: RMS-54/1280
   prop_info: Warp 9
   diameter_mm: 54
-  assembly_pdf: null
+  assembly_pdf: J1799N__e0a03e5c-d1d8-476a-9785-74152707f7a7_54-1280_j1799n-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 3
+    od_in: 1.87
+    length_in: 3.223
+    core_in: 0.75
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.75
+    exit_in: 1.25
     throat_length_in: null
-    part_number: null
+    part_number: 01670-7
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 1214.8
     burn_time_s: 0.61
     availability: regular
+    prop_weight_g: 591
+  assembly_pdf_url: https://www.aerotech-rocketry.com/uploads/e0a03e5c-d1d8-476a-9785-74152707f7a7_54-1280_j1799n-p_assy.pdf
+  notes:
+  - grain count inferred from liner 10.28" / grain 3.223"
+  - exit diameter assumed from nozzle family 01670
+  - core_in inferred from prop mass 591g @ RCS - Warp 9 dens=1641, snapped to 0.75
 - designation: J180T
   enabled: false
   case: RMS-54/852
   prop_info: Blue Thunder
   diameter_mm: 54
   likely_medusa: true
-  assembly_pdf: null
+  assembly_pdf: J180T__54-852_j180t-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 1
+    od_in: 1.87
+    length_in: 6.625
+    core_in: 0.562
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.25
     throat_length_in: null
-    part_number: null
+    part_number: 01700-2
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   notes:
-  - Likely Medusa / multi-throat historically — keep disabled until single-throat geometry is confirmed.
+  - "Likely Medusa / multi-throat historically \u2014 keep disabled until single-throat geometry is confirmed."
+  - grain count inferred from liner 6.95" / grain 6.625"
+  - drawing indicates Medusa / multi-throat nozzle
+  - exit diameter assumed from nozzle family 01700
+  - core_in inferred from prop mass 437.1g @ RCS - Blue Thunder dens=1625, snapped to 0.562
   thrustcurve:
     tot_impulse_Ns: 764
     burn_time_s: 4.5
     availability: regular
+    prop_weight_g: 437.1
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/54mm_hp_rms/54-852/54-852_j180t-l_assy.pdf
 - designation: J250FJ
   enabled: false
   case: RMS-54/852
   prop_info: Black Max
   diameter_mm: 54
-  assembly_pdf: null
+  assembly_pdf: J250FJ__54-852_j250fj-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 2
+    od_in: 1.87
+    length_in: 3.285
+    core_in: 0.875
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.25
     throat_length_in: null
-    part_number: null
+    part_number: 01700-3
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 731
     burn_time_s: 2.9
     availability: regular
+    prop_weight_g: 487
+  likely_medusa: true
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/54mm_hp_rms/54-852/54-852_j250fj-l_assy.pdf
+  notes:
+  - grain count inferred from liner 6.95" / grain 3.285"
+  - drawing indicates Medusa / multi-throat nozzle
+  - exit diameter assumed from nozzle family 01700
+  - core_in inferred from prop mass 487g @ RCS - Black Jack dens=2086, snapped to 0.875
 - designation: J275W
   enabled: false
   case: RMS-54/852
   prop_info: White Lightning
   diameter_mm: 54
   likely_medusa: true
-  assembly_pdf: null
+  assembly_pdf: J275W__54-852_j275w-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 2
+    od_in: 1.87
+    length_in: 3.285
+    core_in: 0.625
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.25
     throat_length_in: null
-    part_number: null
+    part_number: 01700-3
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   notes:
-  - Likely Medusa / multi-throat historically — keep disabled until single-throat geometry is confirmed.
+  - "Likely Medusa / multi-throat historically \u2014 keep disabled until single-throat geometry is confirmed."
+  - grain count inferred from liner 6.95" / grain 3.285"
+  - drawing indicates Medusa / multi-throat nozzle
+  - exit diameter assumed from nozzle family 01700
+  - core_in inferred from prop mass 472g @ RCS - White Lightning dens=1820, snapped to 0.625
   thrustcurve:
     tot_impulse_Ns: 774
     burn_time_s: 3.3
     availability: regular
+    prop_weight_g: 472
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/54mm_hp_rms/54-852/54-852_j275w-l_assy.pdf
 - designation: J315R
   enabled: false
   case: RMS-54/852
   prop_info: Redline
   diameter_mm: 54
   likely_medusa: true
-  assembly_pdf: null
+  assembly_pdf: J315R__54-852_j315r-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 2
+    od_in: 1.87
+    length_in: 3.285
+    core_in: 0.687
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.25
     throat_length_in: null
-    part_number: null
+    part_number: 01700-3
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   notes:
-  - Likely Medusa / multi-throat historically — keep disabled until single-throat geometry is confirmed.
+  - "Likely Medusa / multi-throat historically \u2014 keep disabled until single-throat geometry is confirmed."
+  - grain count inferred from liner 6.95" / grain 3.285"
+  - drawing indicates Medusa / multi-throat nozzle
+  - exit diameter assumed from nozzle family 01700
+  - core_in inferred from prop mass 438g @ RCS - Redline dens=1730, snapped to 0.687
   thrustcurve:
     tot_impulse_Ns: 763.3
     burn_time_s: 2.4231746031746
     availability: regular
+    prop_weight_g: 438
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/54mm_hp_rms/54-852/54-852_j315r-l_assy.pdf
 - designation: J401FJ
   enabled: false
   case: RMS-54/1280
   prop_info: Black Max
   diameter_mm: 54
-  assembly_pdf: null
+  assembly_pdf: J401FJ__54-1280_j401fj-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 3
+    od_in: 1.87
+    length_in: 3.285
+    core_in: 1.25
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.25
     throat_length_in: null
-    part_number: null
+    part_number: 01700-6
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 1115.38
     burn_time_s: 2.8
     availability: regular
+    prop_weight_g: 511
+  likely_medusa: true
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/54mm_hp_rms/54-1280/54-1280_j401fj-l_assy.pdf
+  notes:
+  - grain count inferred from liner 10.28" / grain 3.285"
+  - drawing indicates Medusa / multi-throat nozzle
+  - exit diameter assumed from nozzle family 01700
+  - core_in inferred from prop mass 511g @ RCS - Black Jack dens=2086, snapped to 1.25
 - designation: J415W
   enabled: false
   case: RMS-54/1280
   prop_info: White Lightning
   diameter_mm: 54
   likely_medusa: true
-  assembly_pdf: null
+  assembly_pdf: J415W__54-1280_j415w-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 3
+    od_in: 1.87
+    length_in: 3.285
+    core_in: 0.687
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.25
     throat_length_in: null
-    part_number: null
+    part_number: 01700-6
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   notes:
-  - Likely Medusa / multi-throat historically — keep disabled until single-throat geometry is confirmed.
+  - "Likely Medusa / multi-throat historically \u2014 keep disabled until single-throat geometry is confirmed."
+  - grain count inferred from liner 10.28" / grain 3.285"
+  - drawing indicates Medusa / multi-throat nozzle
+  - exit diameter assumed from nozzle family 01700
+  - core_in inferred from prop mass 693.3g @ RCS - White Lightning dens=1820, snapped to 0.687
   thrustcurve:
     tot_impulse_Ns: 1231.7
     burn_time_s: 2.88
     availability: regular
+    prop_weight_g: 693.3
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/54mm_hp_rms/54-1280/54-1280_j415w-l_assy.pdf
 - designation: J460T
   enabled: false
   case: RMS-54/852
   prop_info: Blue Thunder
   diameter_mm: 54
   likely_medusa: true
-  assembly_pdf: null
+  assembly_pdf: J460T__54-852_j460t-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 2
+    od_in: 1.87
+    length_in: 3.285
+    core_in: 0.687
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.25
     throat_length_in: null
-    part_number: null
+    part_number: 01700-5
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   notes:
-  - Likely Medusa / multi-throat historically — keep disabled until single-throat geometry is confirmed.
+  - "Likely Medusa / multi-throat historically \u2014 keep disabled until single-throat geometry is confirmed."
+  - grain count inferred from liner 6.95" / grain 3.285"
+  - drawing indicates Medusa / multi-throat nozzle
+  - exit diameter assumed from nozzle family 01700
+  - core_in inferred from prop mass 415.4g @ RCS - Blue Thunder dens=1625, snapped to 0.687
   thrustcurve:
     tot_impulse_Ns: 805.5
     burn_time_s: 1.81
     availability: regular
+    prop_weight_g: 415.4
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/54mm_hp_rms/54-852/54-852_j460t-l_assy.pdf
 - designation: J540R
   enabled: false
   case: RMS-54/1280
   prop_info: Redline
   diameter_mm: 54
   likely_medusa: true
-  assembly_pdf: null
+  assembly_pdf: J540R__54-1280_j540r-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 3
+    od_in: 1.87
+    length_in: 3.285
+    core_in: 0.625
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.25
     throat_length_in: null
-    part_number: null
+    part_number: 01700-6
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   notes:
-  - Likely Medusa / multi-throat historically — keep disabled until single-throat geometry is confirmed.
+  - "Likely Medusa / multi-throat historically \u2014 keep disabled until single-throat geometry is confirmed."
+  - grain count inferred from liner 10.28" / grain 3.285"
+  - drawing indicates Medusa / multi-throat nozzle
+  - exit diameter assumed from nozzle family 01700
+  - core_in inferred from prop mass 679g @ RCS - Redline dens=1730, snapped to 0.625
   thrustcurve:
     tot_impulse_Ns: 1161
     burn_time_s: 2.15
     availability: regular
+    prop_weight_g: 679
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/54mm_hp_rms/54-1280/54-1280_j540r-l_assy.pdf
 - designation: J550ST-14
   enabled: false
   case: RMS-54/852
@@ -2359,13 +3263,17 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.25
     throat_length_in: null
     part_number: null
   thrustcurve:
     tot_impulse_Ns: 732
     burn_time_s: 1.31
     availability: regular
+    prop_weight_g: 371
+  notes:
+  - exit_in from PN/diameter default (1.25)
+  - 'incomplete geometry: grains.count, grains.od_in, grains.length_in, grains.core_in, nozzle.throat_in'
 - designation: J615ST-20A
   enabled: false
   case: RMS-54/852
@@ -2379,162 +3287,225 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.25
     throat_length_in: null
     part_number: null
   thrustcurve:
     tot_impulse_Ns: 745.45
     burn_time_s: 1.2
     availability: regular
+    prop_weight_g: 370.5
+  notes:
+  - exit_in from PN/diameter default (1.25)
+  - 'incomplete geometry: grains.count, grains.od_in, grains.length_in, grains.core_in, nozzle.throat_in'
 - designation: J800T
   enabled: false
   case: RMS-54/1280
   prop_info: Blue Thunder
   diameter_mm: 54
   likely_medusa: true
-  assembly_pdf: null
+  assembly_pdf: J800T__54-1280_j800t-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 3
+    od_in: 1.87
+    length_in: 3.285
+    core_in: 0.687
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.25
     throat_length_in: null
-    part_number: null
+    part_number: 01700-8
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   notes:
-  - Likely Medusa / multi-throat historically — keep disabled until single-throat geometry is confirmed.
+  - "Likely Medusa / multi-throat historically \u2014 keep disabled until single-throat geometry is confirmed."
+  - grain count inferred from liner 10.28" / grain 3.285"
+  - drawing indicates Medusa / multi-throat nozzle
+  - exit diameter assumed from nozzle family 01700
+  - core_in inferred from prop mass 618g @ RCS - Blue Thunder dens=1625, snapped to 0.687
   thrustcurve:
     tot_impulse_Ns: 1229.11
     burn_time_s: 1.76
     availability: regular
+    prop_weight_g: 618
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/54mm_hp_rms/54-1280/54-1280_j800t-l_assy.pdf
 - designation: J90W
   enabled: false
   case: RMS-54/852
   prop_info: White Lightning
   diameter_mm: 54
-  assembly_pdf: null
+  assembly_pdf: J90W__54-852_j90w-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 1
+    od_in: 1.75
+    length_in: 6.625
+    core_in: 0.562
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.266
+    exit_in: 1.25
     throat_length_in: null
-    part_number: null
+    part_number: 01700-1
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 707
     burn_time_s: 6.85
     availability: regular
+    prop_weight_g: 426
+  likely_medusa: true
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/54mm_hp_rms/54-852/54-852_j90w-l_assy.pdf
+  notes:
+  - grain count inferred from liner 6.625" / grain 6.625"
+  - drawing indicates Medusa / multi-throat nozzle
+  - exit diameter assumed from nozzle family 01700
+  - core_in inferred from prop mass 426g @ RCS - White Lightning dens=1820, snapped to 0.562
 - designation: J99N
   enabled: false
   case: RMS-54/852
   prop_info: Warp 9
   diameter_mm: 54
-  assembly_pdf: null
+  assembly_pdf: J99N__d1347474-1926-4218-8ef2-1ac5a6828301_HP_54_852_Assy_J99N-P_.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
+    count: 1
+    od_in: 1.87
+    length_in: 7.008
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 0.688
     throat_length_in: null
-    part_number: null
+    part_number: '01500'
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 945.2
     burn_time_s: 10.2
     availability: regular
+    prop_weight_g: 556
+  assembly_pdf_url: https://www.aerotech-rocketry.com/uploads/d1347474-1926-4218-8ef2-1ac5a6828301_HP
+    54_852 Assy (J99N-P).pdf
+  notes:
+  - grain count inferred from liner 7.078" / grain 7.008"
+  - exit diameter assumed from nozzle family 01500
+  - 'incomplete geometry: grains.core_in, nozzle.throat_in'
 - designation: K1050W
-  enabled: false
+  enabled: true
   case: RMS-54/2800
   prop_info: White Lightning
   diameter_mm: 54
-  assembly_pdf: null
+  assembly_pdf: K1050W__54-2800_k1050w-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 5
+    od_in: 1.87
+    length_in: 4.32
+    core_in: 1.0
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.562
+    exit_in: 1.25
     throat_length_in: null
-    part_number: null
+    part_number: 01670-2
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 2426.35
     burn_time_s: 2.14
     availability: regular
+    prop_weight_g: 1265
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/54mm_hp_rms/54-2800/54-2800_k1050w-p_assy.pdf
+  notes:
+  - grain count inferred from liner 22.084" / grain 4.32"
+  - exit diameter assumed from nozzle family 01670
+  - throat_in copied from other assembly with PN 01670-2
+  - core_in inferred from prop mass 1265g @ RCS - White Lightning dens=1820, snapped to 1.0
 - designation: K1100T
   enabled: false
   case: RMS-54/1706
   prop_info: Blue Thunder
   diameter_mm: 54
   likely_medusa: true
-  assembly_pdf: null
+  assembly_pdf: K1100T__54-1706_k1100t-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 4
+    od_in: 1.87
+    length_in: 3.285
+    core_in: 0.812
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.615
+    exit_in: 1.25
     throat_length_in: null
-    part_number: null
+    part_number: 01670-3
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   notes:
-  - Likely Medusa / multi-throat historically — keep disabled until single-throat geometry is confirmed.
+  - "Likely Medusa / multi-throat historically \u2014 keep disabled until single-throat geometry is confirmed."
+  - grain count inferred from liner 13.61" / grain 3.285"
+  - exit diameter assumed from nozzle family 01670
+  - core_in inferred from prop mass 773.3g @ RCS - Blue Thunder dens=1625, snapped to 0.812
   thrustcurve:
     tot_impulse_Ns: 1472
     burn_time_s: 1.61
     availability: regular
+    prop_weight_g: 773.3
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/54mm_hp_rms/54-1706/54-1706_k1100t-l_assy.pdf
 - designation: K1275R
-  enabled: false
+  enabled: true
   case: RMS-54/2560
   prop_info: Redline
   diameter_mm: 54
-  assembly_pdf: null
+  assembly_pdf: K1275R__54-2560_k1275r-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 6
+    od_in: 1.87
+    length_in: 3.285
+    core_in: 0.875
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.562
+    exit_in: 1.25
     throat_length_in: null
-    part_number: null
+    part_number: 01670-2
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 2224.9
     burn_time_s: 1.75
     availability: regular
+    prop_weight_g: 1222
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/54mm_hp_rms/54-2560/54-2560_k1275r-p_assy.pdf
+  notes:
+  - grain count inferred from liner 20.27" / grain 3.285"
+  - exit diameter assumed from nozzle family 01670
+  - core_in inferred from prop mass 1222g @ RCS - Redline dens=1730, snapped to 0.875
 - designation: K185W
   enabled: false
   case: RMS-54/1706
   prop_info: White Lightning
   diameter_mm: 54
   likely_medusa: true
-  assembly_pdf: null
+  assembly_pdf: K185W__54-1706_k185w-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 1
+    od_in: 1.75
+    length_in: 13.28
+    core_in: 0.625
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.25
     throat_length_in: null
-    part_number: null
+    part_number: 01700-9
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   notes:
-  - Likely Medusa / multi-throat historically — keep disabled until single-throat geometry is confirmed.
+  - "Likely Medusa / multi-throat historically \u2014 keep disabled until single-throat geometry is confirmed."
+  - grain count inferred from liner 13.28" / grain 13.28"
+  - drawing indicates Medusa / multi-throat nozzle
+  - exit diameter assumed from nozzle family 01700
+  - core_in inferred from prop mass 836.8g @ RCS - White Lightning dens=1820, snapped to 0.625
   thrustcurve:
     tot_impulse_Ns: 1417.2
     burn_time_s: 6.87
     availability: regular
+    prop_weight_g: 836.8
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/54mm_hp_rms/54-1706/54-1706_k185w-l_assy.pdf
 - designation: K2050ST
   enabled: false
   case: RMS-54/1706
@@ -2548,239 +3519,333 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.25
     throat_length_in: null
     part_number: null
   thrustcurve:
     tot_impulse_Ns: 1384
     burn_time_s: 0.73
     availability: regular
+    prop_weight_g: 674
+  notes:
+  - exit_in from PN/diameter default (1.25)
+  - 'incomplete geometry: grains.count, grains.od_in, grains.length_in, grains.core_in, nozzle.throat_in'
 - designation: K270W
   enabled: false
   case: RMS-54/2560
   prop_info: White Lightning
   diameter_mm: 54
-  assembly_pdf: null
+  assembly_pdf: K270W__33022786-6323-4168-a483-bd5c1c57fd83_54-2560_k270w-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 1
+    od_in: 1.75
+    length_in: 19.74
+    core_in: 0.687
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.25
     throat_length_in: null
-    part_number: null
+    part_number: 03000-6
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 1967.955
     burn_time_s: 7.87
     availability: regular
+    prop_weight_g: 1188
+  assembly_pdf_url: https://www.aerotech-rocketry.com/uploads/33022786-6323-4168-a483-bd5c1c57fd83_54-2560_k270w-p_assy.pdf
+  notes:
+  - grain count inferred from liner 20.27" / grain 19.74"
+  - core_in inferred from prop mass 1188g @ RCS - White Lightning dens=1820, snapped to 0.687
+  - exit_in from PN/diameter default (1.25)
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: K375NW
-  enabled: false
+  enabled: true
   case: RMS-54/2560
   prop_info: White Lightning/Warp 9
   diameter_mm: 54
-  assembly_pdf: null
+  assembly_pdf: K375NW__c44df178-a42c-4884-aca7-287f150d6ed8_54-2560_k375nw-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 5
+    od_in: 1.87
+    length_in: 4.106
+    core_in: 0.625
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.625
+    exit_in: 1.25
     throat_length_in: null
-    part_number: null
+    part_number: 01670-7
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 2228.14
     burn_time_s: 5.78
     availability: regular
+    prop_weight_g: 1318
+  assembly_pdf_url: https://www.aerotech-rocketry.com/uploads/c44df178-a42c-4884-aca7-287f150d6ed8_54-2560_k375nw-p_assy.pdf
+  notes:
+  - grain count inferred from liner 20.27" / grain 4.106"
+  - exit diameter assumed from nozzle family 01670
 - designation: K456DM
   enabled: false
   case: RMS-54/1706
   prop_info: Dark Matter
   diameter_mm: 54
-  assembly_pdf: null
+  assembly_pdf: K456DM__964c2786-697d-49b6-a897-4c0bcc8dadbf_54-1706_k456dm-14a_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 4
+    od_in: 1.87
+    length_in: 3.285
+    core_in: 0.687
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.25
     throat_length_in: null
-    part_number: null
+    part_number: 03000-4
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 1281
     burn_time_s: 2.89
     availability: regular
+    prop_weight_g: 866
+  assembly_pdf_url: https://www.aerotech-rocketry.com/uploads/964c2786-697d-49b6-a897-4c0bcc8dadbf_54-1706_k456dm-14a_assy.pdf
+  notes:
+  - grain count inferred from liner 13.61" / grain 3.285"
+  - core_in inferred from prop mass 866g @ RCS - Metalstorm DM dens=1698, snapped to 0.687
+  - exit_in from PN/diameter default (1.25)
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: K480W
-  enabled: false
+  enabled: true
   case: RMS-54/2560
   prop_info: White Lightning
   diameter_mm: 54
-  assembly_pdf: null
+  assembly_pdf: K480W__3690e79a-c084-46cc-80f3-53a2912bdb29_54-2560_k480w-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 6
+    od_in: 1.87
+    length_in: 3.285
+    core_in: 0.75
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.555
+    exit_in: 1.25
     throat_length_in: null
-    part_number: null
+    part_number: 01670-5
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 2273.26
     burn_time_s: 4.26
     availability: regular
+    prop_weight_g: 1292
+  assembly_pdf_url: https://www.aerotech-rocketry.com/uploads/3690e79a-c084-46cc-80f3-53a2912bdb29_54-2560_k480w-p_assy.pdf
+  notes:
+  - grain count inferred from liner 20.27" / grain 3.285"
+  - exit diameter assumed from nozzle family 01670
 - designation: K513FJ
   enabled: false
   case: RMS-54/1706
   prop_info: Black Max
   diameter_mm: 54
-  assembly_pdf: null
+  assembly_pdf: K513FJ__54-1706_k513fj-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 4
+    od_in: 1.87
+    length_in: 3.285
+    core_in: 0.875
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.25
     throat_length_in: null
-    part_number: null
+    part_number: 03000-4
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 1496.27
     burn_time_s: 2.79
     availability: regular
+    prop_weight_g: 974
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/54mm_hp_rms/54-1706/54-1706_k513fj-l_assy.pdf
+  notes:
+  - grain count inferred from liner 13.61" / grain 3.285"
+  - core_in inferred from prop mass 974g @ RCS - Black Jack dens=2086, snapped to 0.875
+  - exit_in from PN/diameter default (1.25)
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: K540M
   enabled: false
   case: RMS-54/1706
   prop_info: Metalstorm
   diameter_mm: 54
-  assembly_pdf: null
+  assembly_pdf: K540M__0f6220b6-f98a-4add-9426-6c668c544fdc_54-1706_k540m-14a_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 4
+    od_in: 1.87
+    length_in: 3.285
+    core_in: 0.812
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.25
     throat_length_in: null
-    part_number: null
+    part_number: 03000-4
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 1596.33
     burn_time_s: 2.85
     availability: regular
+    prop_weight_g: 876.7
+  assembly_pdf_url: https://www.aerotech-rocketry.com/uploads/0f6220b6-f98a-4add-9426-6c668c544fdc_54-1706_k540m-14a_assy.pdf
+  notes:
+  - grain count inferred from liner 13.61" / grain 3.285"
+  - core_in inferred from prop mass 876.7g @ RCS - Metalstorm dens=1819, snapped to 0.812
+  - exit_in from PN/diameter default (1.25)
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: K550W
   enabled: false
   case: RMS-54/1706
   prop_info: White Lightning
   diameter_mm: 54
   likely_medusa: true
-  assembly_pdf: null
+  assembly_pdf: K550W__54-1706_k550w-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 4
+    od_in: 1.87
+    length_in: 3.285
+    core_in: 0.75
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.25
     throat_length_in: null
-    part_number: null
+    part_number: 03000-4
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   notes:
-  - Likely Medusa / multi-throat historically — keep disabled until single-throat geometry is confirmed.
+  - "Likely Medusa / multi-throat historically \u2014 keep disabled until single-throat geometry is confirmed."
+  - grain count inferred from liner 13.61" / grain 3.285"
+  - core_in inferred from prop mass 889.1g @ RCS - White Lightning dens=1820, snapped to 0.75
+  - exit_in from PN/diameter default (1.25)
   thrustcurve:
     tot_impulse_Ns: 1539.118
     burn_time_s: 3.879
     availability: regular
+    prop_weight_g: 889.1
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/54mm_hp_rms/54-1706/54-1706_k550w-l_assy.pdf
 - designation: K695R
   enabled: false
   case: RMS-54/1706
   prop_info: Redline
   diameter_mm: 54
-  assembly_pdf: null
+  assembly_pdf: K695R__54-1706_k695r-l_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 4
+    od_in: 1.87
+    length_in: 3.285
+    core_in: 0.625
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.25
     throat_length_in: null
-    part_number: null
+    part_number: 03000-4
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 1514
     burn_time_s: 2.17841726618705
     availability: regular
+    prop_weight_g: 903
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/54mm_hp_rms/54-1706/54-1706_k695r-l_assy.pdf
+  notes:
+  - grain count inferred from liner 13.61" / grain 3.285"
+  - core_in inferred from prop mass 903g @ RCS - Redline dens=1730, snapped to 0.625
+  - exit_in from PN/diameter default (1.25)
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: K700W
   enabled: false
   case: RMS-54/2560
   prop_info: White Lightning
   diameter_mm: 54
   likely_medusa: true
-  assembly_pdf: null
+  assembly_pdf: K700W__54-2560_k700w-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 6
+    od_in: 1.87
+    length_in: 3.285
+    core_in: 0.812
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.555
+    exit_in: 1.25
     throat_length_in: null
-    part_number: null
+    part_number: 01670-5
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   notes:
-  - Likely Medusa / multi-throat historically — keep disabled until single-throat geometry is confirmed.
+  - "Likely Medusa / multi-throat historically \u2014 keep disabled until single-throat geometry is confirmed."
+  - grain count inferred from liner 20.27" / grain 3.285"
+  - exit diameter assumed from nozzle family 01670
+  - core_in inferred from prop mass 1303.3g @ RCS - White Lightning dens=1820, snapped to 0.812
   thrustcurve:
     tot_impulse_Ns: 2261
     burn_time_s: 3.51
     availability: regular
+    prop_weight_g: 1303.3
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/54mm_hp_rms/54-2560/54-2560_k700w-p_assy.pdf
 - designation: K805G
-  enabled: false
+  enabled: true
   case: RMS-54/1706
   prop_info: Mojave Green
   diameter_mm: 54
-  assembly_pdf: null
+  assembly_pdf: K805G__54-1706_k805g-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 4
+    od_in: 1.87
+    length_in: 3.285
+    core_in: 0.812
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.562
+    exit_in: 1.25
     throat_length_in: null
-    part_number: null
+    part_number: 01670-2
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 1762
     burn_time_s: 2.2
     availability: regular
+    prop_weight_g: 871.1
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/54mm_hp_rms/54-1706/54-1706_k805g-p_assy.pdf
+  notes:
+  - grain count inferred from liner 13.61" / grain 3.285"
+  - exit diameter assumed from nozzle family 01670
+  - throat_in copied from other assembly with PN 01670-2
+  - core_in inferred from prop mass 871.1g @ RCS - Mojave Green dens=1808, snapped to 0.812
 - designation: K828FJ
-  enabled: false
+  enabled: true
   case: RMS-54/2560
   prop_info: Black Max
   diameter_mm: 54
-  assembly_pdf: null
+  assembly_pdf: K828FJ__54-2560_k828fj-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 6
+    od_in: 1.87
+    length_in: 3.285
+    core_in: 1.0
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.555
+    exit_in: 1.25
     throat_length_in: null
-    part_number: null
+    part_number: 01670-5
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 2120
     burn_time_s: 2.5
     availability: regular
+    prop_weight_g: 1373
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/54mm_hp_rms/54-2560/54-2560_k828fj-p_assy.pdf
+  notes:
+  - grain count inferred from liner 20.27" / grain 3.285"
+  - exit diameter assumed from nozzle family 01670
+  - core_in inferred from prop mass 1373g @ RCS - Black Jack dens=2086, snapped to 1.0
 - designation: K990DM
   enabled: false
   case: RMS-54/2800
@@ -2795,15 +3860,17 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.25
     throat_length_in: null
     part_number: null
   notes:
-  - Likely Medusa / multi-throat historically — keep disabled until single-throat geometry is confirmed.
+  - "Likely Medusa / multi-throat historically \u2014 keep disabled until single-throat geometry is confirmed."
+  - exit_in from PN/diameter default (1.25)
   thrustcurve:
     tot_impulse_Ns: 1867
     burn_time_s: 2.04
     availability: regular
+    prop_weight_g: 1224
 - designation: L1090W
   enabled: false
   case: RMS-54/2800
@@ -2817,39 +3884,53 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.25
     throat_length_in: null
     part_number: null
   thrustcurve:
     tot_impulse_Ns: 2671
     burn_time_s: 2.45
     availability: regular
+    prop_weight_g: 1400
+  notes:
+  - exit_in from PN/diameter default (1.25)
+  - 'incomplete geometry: grains.count, grains.od_in, grains.length_in, grains.core_in, nozzle.throat_in'
 - designation: K1000T
   enabled: false
   case: RMS-75/2560
   prop_info: Blue Thunder
   diameter_mm: 75
-  assembly_pdf: null
+  assembly_pdf: K1000T__2e49771b-3b02-485e-9fb4-d376499d0089_75-2560_k1000t-P_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 2
+    od_in: 2.557
+    length_in: 5.188
+    core_in: 0.875
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.5
     throat_length_in: null
-    part_number: null
+    part_number: 01750-2
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 2511.5
     burn_time_s: 2.35
     availability: regular
+    prop_weight_g: 1234
+  likely_medusa: true
+  assembly_pdf_url: https://www.aerotech-rocketry.com/uploads/2e49771b-3b02-485e-9fb4-d376499d0089_75-2560_k1000t-P_assy.pdf
+  notes:
+  - grain count inferred from liner 11.062" / grain 5.188"
+  - drawing indicates Medusa / multi-throat nozzle
+  - exit diameter assumed from nozzle family 01750
+  - core_in inferred from prop mass 1234g @ RCS - Blue Thunder dens=1625, snapped to 0.875
 - designation: K1499N
   enabled: false
   case: RMS-75/1280
   prop_info: Warp 9
   diameter_mm: 75
-  assembly_pdf: null
+  assembly_pdf: K1499N__75-1280_k1499n-p_assy.pdf
   grains:
     count: null
     od_in: null
@@ -2857,13 +3938,21 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.5
     throat_length_in: null
-    part_number: null
+    part_number: 01750-5
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 1321.7
     burn_time_s: 0.88
     availability: regular
+    prop_weight_g: 604
+  likely_medusa: true
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/75mm_hp_rms/75-1280/75-1280_k1499n-p_assy.pdf
+  notes:
+  - drawing indicates Medusa / multi-throat nozzle
+  - exit diameter assumed from nozzle family 01750
 - designation: K1800ST-P
   enabled: false
   case: RMS-75/2560
@@ -2877,33 +3966,47 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.875
     throat_length_in: null
     part_number: null
   thrustcurve:
     tot_impulse_Ns: 2443.7
     burn_time_s: 1.37
     availability: regular
+    prop_weight_g: 1113
+  notes:
+  - exit_in from PN/diameter default (1.875)
+  - 'incomplete geometry: grains.count, grains.od_in, grains.length_in, grains.core_in, nozzle.throat_in'
 - designation: K560W
   enabled: false
   case: RMS-75/2560
   prop_info: White Lightning
   diameter_mm: 75
-  assembly_pdf: null
+  assembly_pdf: K560W__75-2560_k560w-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 2
+    od_in: 2.557
+    length_in: 5.25
+    core_in: 0.875
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.5
     throat_length_in: null
-    part_number: null
+    part_number: 01750-1
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 2417
     burn_time_s: 4.09
     availability: regular
+    prop_weight_g: 1424.9
+  likely_medusa: true
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/75mm_hp_rms/75-2560/75-2560_k560w-p_assy.pdf
+  notes:
+  - grain count inferred from liner 11.062" / grain 5.25"
+  - drawing indicates Medusa / multi-throat nozzle
+  - exit diameter assumed from nozzle family 01750
+  - core_in inferred from prop mass 1424.9g @ RCS - White Lightning dens=1820, snapped to 0.875
 - designation: K750ST
   enabled: false
   case: RMS-75/1280
@@ -2917,33 +4020,47 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.875
     throat_length_in: null
     part_number: null
   thrustcurve:
     tot_impulse_Ns: 1298.73
     burn_time_s: 1.74
     availability: regular
+    prop_weight_g: 595
+  notes:
+  - exit_in from PN/diameter default (1.875)
+  - 'incomplete geometry: grains.count, grains.od_in, grains.length_in, grains.core_in, nozzle.throat_in'
 - designation: K780R
   enabled: false
   case: RMS-75/2560
   prop_info: Redline
   diameter_mm: 75
-  assembly_pdf: null
+  assembly_pdf: K780R__75-2560_k780r-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 2
+    od_in: 2.557
+    length_in: 5.25
+    core_in: 1.0
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.5
     throat_length_in: null
-    part_number: null
+    part_number: 01750-1
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 2371
     burn_time_s: 2.98
     availability: regular
+    prop_weight_g: 1268
+  likely_medusa: true
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/75mm_hp_rms/75-2560/75-2560_k780r-p_assy.pdf
+  notes:
+  - grain count inferred from liner 11.062" / grain 5.25"
+  - drawing indicates Medusa / multi-throat nozzle
+  - exit diameter assumed from nozzle family 01750
+  - core_in inferred from prop mass 1268g @ RCS - Redline dens=1730, snapped to 1.0
 - designation: L1040DM
   enabled: false
   case: RMS-75/5120
@@ -2957,13 +4074,17 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.875
     throat_length_in: null
     part_number: null
   thrustcurve:
     tot_impulse_Ns: 3769
     burn_time_s: 3.79
     availability: regular
+    prop_weight_g: 2602
+  notes:
+  - exit_in from PN/diameter default (1.875)
+  - 'incomplete geometry: grains.count, grains.od_in, grains.length_in, grains.core_in, nozzle.throat_in'
 - designation: L1120W
   enabled: false
   case: RMS-75/5120
@@ -2977,53 +4098,76 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.875
     throat_length_in: null
     part_number: null
   thrustcurve:
     tot_impulse_Ns: 4947
     burn_time_s: 4.43
     availability: OOP
+    prop_weight_g: 2777.8
+  notes:
+  - exit_in from PN/diameter default (1.875)
+  - 'incomplete geometry: grains.count, grains.od_in, grains.length_in, grains.core_in, nozzle.throat_in'
 - designation: L1150R
   enabled: false
   case: RMS-75/3840
   prop_info: Redline
   diameter_mm: 75
-  assembly_pdf: null
+  assembly_pdf: L1150R__75-3840_l1150r-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 3
+    od_in: 2.557
+    length_in: 5.25
+    core_in: 1.0
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.5
     throat_length_in: null
-    part_number: null
+    part_number: 01750-2
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 3517
     burn_time_s: 3.07
     availability: regular
+    prop_weight_g: 1902
+  likely_medusa: true
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/75mm_hp_rms/75-3840/75-3840_l1150r-p_assy.pdf
+  notes:
+  - grain count inferred from liner 16.375" / grain 5.25"
+  - drawing indicates Medusa / multi-throat nozzle
+  - exit diameter assumed from nozzle family 01750
+  - core_in inferred from prop mass 1902g @ RCS - Redline dens=1730, snapped to 1.0
 - designation: L1170FJ
   enabled: false
   case: RMS-75/5120
   prop_info: Black Max
   diameter_mm: 75
-  assembly_pdf: null
+  assembly_pdf: L1170FJ__737e1e58-9b89-4597-97e0-9f9ae182acd0_75-5120_l1170fj-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 4
+    od_in: 2.557
+    length_in: 4.94
+    core_in: 1.125
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.875
     throat_length_in: null
-    part_number: null
+    part_number: 03035-4
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 4232
     burn_time_s: 3.7
     availability: regular
+    prop_weight_g: 2800
+  assembly_pdf_url: https://www.aerotech-rocketry.com/uploads/737e1e58-9b89-4597-97e0-9f9ae182acd0_75-5120_l1170fj-p_assy.pdf
+  notes:
+  - grain count inferred from liner 21.688" / grain 4.94"
+  - exit diameter assumed from nozzle family 03035
+  - core_in inferred from prop mass 2800g @ RCS - Black Jack dens=2086, snapped to 1.125
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: L1250DM
   enabled: false
   case: RMS-75/6400
@@ -3037,13 +4181,17 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.875
     throat_length_in: null
     part_number: null
   thrustcurve:
     tot_impulse_Ns: 4374
     burn_time_s: 3.7
     availability: regular
+    prop_weight_g: 2565
+  notes:
+  - exit_in from PN/diameter default (1.875)
+  - 'incomplete geometry: grains.count, grains.od_in, grains.length_in, grains.core_in, nozzle.throat_in'
 - designation: L1256WS
   enabled: false
   case: RMS-75/3840
@@ -3057,13 +4205,17 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.875
     throat_length_in: null
     part_number: null
   thrustcurve:
     tot_impulse_Ns: 3784.98
     burn_time_s: 3.01
     availability: regular
+    prop_weight_g: 1964
+  notes:
+  - exit_in from PN/diameter default (1.875)
+  - 'incomplete geometry: grains.count, grains.od_in, grains.length_in, grains.core_in, nozzle.throat_in'
 - designation: L1365M
   enabled: false
   case: RMS-75/5120
@@ -3077,53 +4229,74 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.875
     throat_length_in: null
     part_number: null
   thrustcurve:
     tot_impulse_Ns: 4780
     burn_time_s: 3.5
     availability: regular
+    prop_weight_g: 2648
+  notes:
+  - exit_in from PN/diameter default (1.875)
+  - 'incomplete geometry: grains.count, grains.od_in, grains.length_in, grains.core_in, nozzle.throat_in'
 - designation: L1390G
   enabled: false
   case: RMS-75/3840
   prop_info: Mojave Green
   diameter_mm: 75
-  assembly_pdf: null
+  assembly_pdf: L1390G__821db288-0e9a-425a-905f-41ba50f95ef8_75-3840_l1390g-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 3
+    od_in: 2.557
+    length_in: 5.188
+    core_in: 0.875
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.875
     throat_length_in: null
-    part_number: null
+    part_number: 03035-3
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 3949
     burn_time_s: 2.63
     availability: regular
+    prop_weight_g: 1973
+  assembly_pdf_url: https://www.aerotech-rocketry.com/uploads/821db288-0e9a-425a-905f-41ba50f95ef8_75-3840_l1390g-p_assy.pdf
+  notes:
+  - grain count inferred from liner 16.375" / grain 5.188"
+  - exit diameter assumed from nozzle family 03035
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: L1420R
   enabled: false
   case: RMS-75/5120
   prop_info: Redline
   diameter_mm: 75
-  assembly_pdf: null
+  assembly_pdf: L1420R__5a31c4cc-d04f-457a-bf45-43063ef9867f_75-5120_l1420r-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 4
+    od_in: 2.557
+    length_in: 5.188
+    core_in: 1.0
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.875
     throat_length_in: null
-    part_number: null
+    part_number: 03035-4
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 4603
     burn_time_s: 3.24
     availability: regular
+    prop_weight_g: 2560
+  assembly_pdf_url: https://www.aerotech-rocketry.com/uploads/5a31c4cc-d04f-457a-bf45-43063ef9867f_75-5120_l1420r-p_assy.pdf
+  notes:
+  - grain count inferred from liner 21.688" / grain 5.188"
+  - exit diameter assumed from nozzle family 03035
+  - core_in inferred from prop mass 2560g @ RCS - Redline dens=1730, snapped to 1.0
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: L1940X
   enabled: false
   case: RMS-75/3840
@@ -3137,33 +4310,44 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.875
     throat_length_in: null
     part_number: null
   thrustcurve:
     tot_impulse_Ns: 4329.2
     burn_time_s: 2.23
     availability: regular
+    prop_weight_g: 1825
+  notes:
+  - exit_in from PN/diameter default (1.875)
+  - 'incomplete geometry: grains.count, grains.od_in, grains.length_in, grains.core_in, nozzle.throat_in'
 - designation: L2200G
-  enabled: false
+  enabled: true
   case: RMS-75/5120
   prop_info: Mojave Green
   diameter_mm: 75
-  assembly_pdf: null
+  assembly_pdf: L2200G__ea980507-f25b-4a47-8849-f8d603c6b06b_75-5120_l2200g-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 4
+    od_in: 2.557
+    length_in: 5.188
+    core_in: 1.0
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.769
+    exit_in: 1.875
     throat_length_in: null
-    part_number: null
+    part_number: 01770-1
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 5104
     burn_time_s: 2.32
     availability: regular
+    prop_weight_g: 2518
+  assembly_pdf_url: https://www.aerotech-rocketry.com/uploads/ea980507-f25b-4a47-8849-f8d603c6b06b_75-5120_l2200g-p_assy.pdf
+  notes:
+  - grain count inferred from liner 21.688" / grain 5.188"
+  - exit diameter assumed from nozzle family 01770
 - designation: L2775ST-PS
   enabled: false
   case: RMS-75/3840
@@ -3177,173 +4361,244 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.875
     throat_length_in: null
     part_number: null
   thrustcurve:
     tot_impulse_Ns: 3149.9
     burn_time_s: 1.14
     availability: regular
+    prop_weight_g: 1418
+  notes:
+  - exit_in from PN/diameter default (1.875)
+  - 'incomplete geometry: grains.count, grains.od_in, grains.length_in, grains.core_in, nozzle.throat_in'
 - designation: L850W
   enabled: false
   case: RMS-75/3840
   prop_info: White Lightning
   diameter_mm: 75
-  assembly_pdf: null
+  assembly_pdf: L850W__75-3840_l850w-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 3
+    od_in: 2.557
+    length_in: 5.25
+    core_in: 0.875
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.5
     throat_length_in: null
-    part_number: null
+    part_number: 01750-2
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 3646.2
     burn_time_s: 4.42
     availability: regular
+    prop_weight_g: 2094.8
+  likely_medusa: true
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/75mm_hp_rms/75-3840/75-3840_l850w-p_assy.pdf
+  notes:
+  - grain count inferred from liner 16.375" / grain 5.25"
+  - drawing indicates Medusa / multi-throat nozzle
+  - exit diameter assumed from nozzle family 01750
+  - core_in inferred from prop mass 2094.8g @ RCS - White Lightning dens=1820, snapped to 0.875
 - designation: L900DM
   enabled: false
   case: RMS-75/5120
   prop_info: Dark Matter
   diameter_mm: 75
-  assembly_pdf: null
+  assembly_pdf: L900DM__129ceb2f-4616-49fe-8050-fbfc9c40448d_75-5120_l900dm-ps_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 4
+    od_in: 2.557
+    length_in: 5.188
+    core_in: 1.0
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.875
     throat_length_in: null
-    part_number: null
+    part_number: 03035-4
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 3868
     burn_time_s: 4.4
     availability: regular
+    prop_weight_g: 2472
+  assembly_pdf_url: https://www.aerotech-rocketry.com/uploads/129ceb2f-4616-49fe-8050-fbfc9c40448d_75-5120_l900dm-ps_assy.pdf
+  notes:
+  - grain count inferred from liner 21.688" / grain 5.188"
+  - exit diameter assumed from nozzle family 03035
+  - core_in inferred from prop mass 2472g @ RCS - Metalstorm DM dens=1698, snapped to 1.0
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: M1297W
   enabled: false
   case: RMS-75/5120
   prop_info: White Lightning
   diameter_mm: 75
-  assembly_pdf: null
+  assembly_pdf: M1297W__5c39b4cb-c80b-4eb0-b689-b561857e2443_75-5120_m1297w-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 4
+    od_in: 2.557
+    length_in: 5.188
+    core_in: 1.0
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.875
     throat_length_in: null
-    part_number: null
+    part_number: 03035-4
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 5416.6
     burn_time_s: 4.17
     availability: regular
+    prop_weight_g: 2722
+  assembly_pdf_url: https://www.aerotech-rocketry.com/uploads/5c39b4cb-c80b-4eb0-b689-b561857e2443_75-5120_m1297w-p_assy.pdf
+  notes:
+  - grain count inferred from liner 21.688" / grain 5.188"
+  - exit diameter assumed from nozzle family 03035
+  - core_in inferred from prop mass 2722g @ RCS - White Lightning dens=1820, snapped to 1.0
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: M1315W
-  enabled: false
+  enabled: true
   case: RMS-75/6400
   prop_info: White Lightning
   diameter_mm: 75
-  assembly_pdf: null
+  assembly_pdf: M1315W__196c0176-5b74-4ddc-9cc6-dd8186153c41_75-6400_m1315w-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 5
+    od_in: 2.557
+    length_in: 5.188
+    core_in: 0.875
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.769
+    exit_in: 1.875
     throat_length_in: null
-    part_number: null
+    part_number: 01770-1
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 6713.5
     burn_time_s: 5.4
     availability: regular
+    prop_weight_g: 3499.4
+  assembly_pdf_url: https://www.aerotech-rocketry.com/uploads/196c0176-5b74-4ddc-9cc6-dd8186153c41_75-6400_m1315w-p_assy.pdf
+  notes:
+  - grain count inferred from liner 27.0" / grain 5.188"
+  - exit diameter assumed from nozzle family 01770
+  - core_in inferred from prop mass 3499.4g @ RCS - White Lightning dens=1820, snapped to 0.875
 - designation: M1500G
-  enabled: false
+  enabled: true
   case: RMS-75/5120
   prop_info: Mojave Green
   diameter_mm: 75
-  assembly_pdf: null
+  assembly_pdf: M1500G__dce66dfb-bde3-486a-9142-cfe0510686e8_75-5120_m1500g-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 4
+    od_in: 2.557
+    length_in: 5.188
+    core_in: 1.0
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.769
+    exit_in: 1.875
     throat_length_in: null
-    part_number: null
+    part_number: 01770-1
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 5220
     burn_time_s: 3.46
     availability: regular
+    prop_weight_g: 2631
+  assembly_pdf_url: https://www.aerotech-rocketry.com/uploads/dce66dfb-bde3-486a-9142-cfe0510686e8_75-5120_m1500g-p_assy.pdf
+  notes:
+  - grain count inferred from liner 21.688" / grain 5.188"
+  - exit diameter assumed from nozzle family 01770
+  - core_in inferred from prop mass 2631g @ RCS - Mojave Green dens=1808, snapped to 1.0
 - designation: M1550R
-  enabled: false
+  enabled: true
   case: RMS-75/6400
   prop_info: Redline
   diameter_mm: 75
-  assembly_pdf: null
+  assembly_pdf: M1550R__4cbb2bed-d22a-47e8-80fc-f40fc95f4222_75-6400_m1550r-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 5
+    od_in: 2.557
+    length_in: 5.25
+    core_in: 1.0
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.769
+    exit_in: 1.875
     throat_length_in: null
-    part_number: null
+    part_number: 01770-1
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 5600
     burn_time_s: 3
     availability: regular
+    prop_weight_g: 3170
+  assembly_pdf_url: https://www.aerotech-rocketry.com/uploads/4cbb2bed-d22a-47e8-80fc-f40fc95f4222_75-6400_m1550r-p_assy.pdf
+  notes:
+  - grain count inferred from liner 27.0" / grain 5.25"
+  - exit diameter assumed from nozzle family 01770
+  - core_in inferred from prop mass 3170g @ RCS - Redline dens=1730, snapped to 1.0
 - designation: M1780NT
-  enabled: false
+  enabled: true
   case: RMS-75/5120
   prop_info: New Blue Thunder
   diameter_mm: 75
-  assembly_pdf: null
+  assembly_pdf: M1780NT__5394e2db-61dc-42b9-89b4-63c28605a9c9_75-5120_m1780nt-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 4
+    od_in: 2.557
+    length_in: 5.188
+    core_in: 1.0
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.769
+    exit_in: 1.875
     throat_length_in: null
-    part_number: null
+    part_number: 01770-1
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 5783
     burn_time_s: 3.1
     availability: regular
+    prop_weight_g: 2560
+  assembly_pdf_url: https://www.aerotech-rocketry.com/uploads/5394e2db-61dc-42b9-89b4-63c28605a9c9_75-5120_m1780nt-p_assy.pdf
+  notes:
+  - grain count inferred from liner 21.688" / grain 5.188"
+  - exit diameter assumed from nozzle family 01770
+  - core_in inferred from prop mass 2560g @ RCS - New Blue Thunder dens=1703, snapped to 1.0
 - designation: M1850W
   enabled: false
   case: RMS-75/7680
   prop_info: White Lightning
   diameter_mm: 75
-  assembly_pdf: null
+  assembly_pdf: M1850W__026570e1-e89e-470b-bf3e-273573d2d562_75-7680_m1850w-p_assy.pdf
   grains:
     count: null
     od_in: null
     length_in: null
     core_in: null
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.844
+    exit_in: 1.875
     throat_length_in: null
-    part_number: null
+    part_number: 01770-4
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 7658.6
     burn_time_s: 4.01
     availability: regular
+    prop_weight_g: 4122
+  assembly_pdf_url: https://www.aerotech-rocketry.com/uploads/026570e1-e89e-470b-bf3e-273573d2d562_75-7680_m1850w-p_assy.pdf
+  notes:
+  - exit diameter assumed from nozzle family 01770
+  - 'incomplete geometry: grains.count, grains.od_in, grains.length_in, grains.core_in'
 - designation: M2030G-P
   enabled: false
   case: RMS-75/5120
@@ -3357,13 +4612,17 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.875
     throat_length_in: null
     part_number: null
   thrustcurve:
     tot_impulse_Ns: 5485
     burn_time_s: 2.6
     availability: OOP
+    prop_weight_g: 2663
+  notes:
+  - exit_in from PN/diameter default (1.875)
+  - 'incomplete geometry: grains.count, grains.od_in, grains.length_in, grains.core_in, nozzle.throat_in'
 - designation: M2050X-P
   enabled: false
   case: RMS-75/5120
@@ -3377,13 +4636,17 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.875
     throat_length_in: null
     part_number: null
   thrustcurve:
     tot_impulse_Ns: 5493.35
     burn_time_s: 2.7
     availability: regular
+    prop_weight_g: 2268
+  notes:
+  - exit_in from PN/diameter default (1.875)
+  - 'incomplete geometry: grains.count, grains.od_in, grains.length_in, grains.core_in, nozzle.throat_in'
 - designation: M2225WS
   enabled: false
   case: RMS-75/5120
@@ -3397,39 +4660,53 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.875
     throat_length_in: null
     part_number: null
   thrustcurve:
     tot_impulse_Ns: 5205
     burn_time_s: 2.32
     availability: regular
+    prop_weight_g: 2331
+  notes:
+  - exit_in from PN/diameter default (1.875)
+  - 'incomplete geometry: grains.count, grains.od_in, grains.length_in, grains.core_in, nozzle.throat_in'
 - designation: M650W
   enabled: false
   case: RMS-75/6400
   prop_info: White Lightning
   diameter_mm: 75
-  assembly_pdf: null
+  assembly_pdf: M650W__75-6400_m650w-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 5
+    od_in: 2.557
+    length_in: 5.188
+    core_in: 1.0
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.5
     throat_length_in: null
-    part_number: null
+    part_number: 01750-2
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 5964
     burn_time_s: 9.13
     availability: regular
+    prop_weight_g: 3351
+  likely_medusa: true
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/75mm_hp_rms/75-6400/75-6400_m650w-p_assy.pdf
+  notes:
+  - grain count inferred from liner 27.0" / grain 5.188"
+  - drawing indicates Medusa / multi-throat nozzle
+  - exit diameter assumed from nozzle family 01750
+  - core_in inferred from prop mass 3351g @ RCS - White Lightning dens=1820, snapped to 1.0
 - designation: M685W
   enabled: false
   case: RMS-75/7680
   prop_info: White Lightning
   diameter_mm: 75
-  assembly_pdf: null
+  assembly_pdf: M685W__d3f194bf-dfab-4d4e-ad2b-84dff8b3b9ac_75-7680_m685w-p_assy.pdf
   grains:
     count: null
     od_in: null
@@ -3437,13 +4714,21 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.5
     throat_length_in: null
-    part_number: null
+    part_number: 01750-6
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 7561
     burn_time_s: 11.5
     availability: regular
+    prop_weight_g: 4320
+  likely_medusa: true
+  assembly_pdf_url: https://www.aerotech-rocketry.com/uploads/d3f194bf-dfab-4d4e-ad2b-84dff8b3b9ac_75-7680_m685w-p_assy.pdf
+  notes:
+  - drawing indicates Medusa / multi-throat nozzle
+  - exit diameter assumed from nozzle family 01750
 - designation: N2700W-PS
   enabled: false
   case: RMS-75/10240
@@ -3457,133 +4742,191 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 1.875
     throat_length_in: null
     part_number: null
   thrustcurve:
     tot_impulse_Ns: 10637
     burn_time_s: 3.8
     availability: regular
+    prop_weight_g: 5275
+  notes:
+  - exit_in from PN/diameter default (1.875)
+  - 'incomplete geometry: grains.count, grains.od_in, grains.length_in, grains.core_in, nozzle.throat_in'
 - designation: K1999N
   enabled: false
   case: RMS-98/2560
   prop_info: Warp 9
   diameter_mm: 98
-  assembly_pdf: null
+  assembly_pdf: K1999N__98-2560_k1999n-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 1
+    od_in: 3.37
+    length_in: 6.0
+    core_in: 1.25
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 2.25
     throat_length_in: null
-    part_number: null
+    part_number: 01800-3
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 2540
     burn_time_s: 1.34
     availability: regular
+    prop_weight_g: 1225
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/98mm_hp_rms/98-2560/98-2560_k1999n-p_assy.pdf
+  notes:
+  - grain count inferred from liner 6.625" / grain 6.0"
+  - exit diameter assumed from nozzle family 01800
+  - core_in inferred from prop mass 1225g @ RCS - Warp 9 dens=1641, snapped to 1.25
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: K458W
   enabled: false
   case: RMS-98/2560
   prop_info: White Lightning
   diameter_mm: 98
-  assembly_pdf: null
+  assembly_pdf: K458W__98-2560_k458w-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 1
+    od_in: 3.37
+    length_in: 6.0
+    core_in: 1.125
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 2.25
     throat_length_in: null
-    part_number: null
+    part_number: 01800-1
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 2464.6
     burn_time_s: 6
     availability: regular
+    prop_weight_g: 1425
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/98mm_hp_rms/98-2560/98-2560_k458w-p_assy.pdf
+  notes:
+  - grain count inferred from liner 6.625" / grain 6.0"
+  - exit diameter assumed from nozzle family 01800
+  - core_in inferred from prop mass 1425g @ RCS - White Lightning dens=1820, snapped to 1.125
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: K650T
   enabled: false
   case: RMS-98/2560
   prop_info: Blue Thunder
   diameter_mm: 98
-  assembly_pdf: null
+  assembly_pdf: K650T__98-2560_k650t-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 1
+    od_in: 3.37
+    length_in: 6.0
+    core_in: 1.125
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 2.25
     throat_length_in: null
-    part_number: null
+    part_number: 01800-2
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 2405.7
     burn_time_s: 3.67
     availability: regular
+    prop_weight_g: 1280
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/98mm_hp_rms/98-2560/98-2560_k650t-p_assy.pdf
+  notes:
+  - grain count inferred from liner 6.625" / grain 6.0"
+  - exit diameter assumed from nozzle family 01800
+  - core_in inferred from prop mass 1280g @ RCS - Blue Thunder dens=1625, snapped to 1.125
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: K680R
   enabled: false
   case: RMS-98/2560
   prop_info: Redline
   diameter_mm: 98
-  assembly_pdf: null
+  assembly_pdf: K680R__98-2560_k680r-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 1
+    od_in: 3.37
+    length_in: 6.0
+    core_in: 1.25
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 2.25
     throat_length_in: null
-    part_number: null
+    part_number: 01800-1
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 2358
     burn_time_s: 3.49
     availability: regular
+    prop_weight_g: 1316
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/98mm_hp_rms/98-2560/98-2560_k680r-p_assy.pdf
+  notes:
+  - grain count inferred from liner 6.625" / grain 6.0"
+  - exit diameter assumed from nozzle family 01800
+  - core_in inferred from prop mass 1316g @ RCS - Redline dens=1730, snapped to 1.25
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: L1300R
   enabled: false
   case: RMS-98/5120
   prop_info: Redline
   diameter_mm: 98
-  assembly_pdf: null
+  assembly_pdf: L1300R__98-5120_l1300r-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 2
+    od_in: 3.37
+    length_in: 6.0
+    core_in: 1.25
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 2.25
     throat_length_in: null
-    part_number: null
+    part_number: 01800-2
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 4567
     burn_time_s: 3.51307692307692
     availability: regular
+    prop_weight_g: 2632
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/98mm_hp_rms/98-5120/98-5120_l1300r-p_assy.pdf
+  notes:
+  - grain count inferred from liner 12.688" / grain 6.0"
+  - exit diameter assumed from nozzle family 01800
+  - core_in inferred from prop mass 2632g @ RCS - Redline dens=1730, snapped to 1.25
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: L1500T
   enabled: false
   case: RMS-98/5120
   prop_info: Blue Thunder
   diameter_mm: 98
-  assembly_pdf: null
+  assembly_pdf: L1500T__98-5120_l1500t-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 2
+    od_in: 3.37
+    length_in: 6.0
+    core_in: 1.25
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 2.25
     throat_length_in: null
-    part_number: null
+    part_number: 03040-2
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 5089.3
     burn_time_s: 3.47
     availability: regular
+    prop_weight_g: 2490.9
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/98mm_hp_rms/98-5120/98-5120_l1500t-p_assy.pdf
+  notes:
+  - grain count inferred from liner 12.688" / grain 6.0"
+  - exit diameter assumed from nozzle family 03040
+  - core_in inferred from prop mass 2490.9g @ RCS - Blue Thunder dens=1625, snapped to 1.25
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: L2500ST
   enabled: false
   case: RMS-98/5120
@@ -3597,73 +4940,103 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 2.25
     throat_length_in: null
     part_number: null
   thrustcurve:
     tot_impulse_Ns: 4668
     burn_time_s: 1.86
     availability: regular
+    prop_weight_g: 2313
+  notes:
+  - exit_in from PN/diameter default (2.25)
+  - 'incomplete geometry: grains.count, grains.od_in, grains.length_in, grains.core_in, nozzle.throat_in'
 - designation: L339N
   enabled: false
   case: RMS-98/2560
   prop_info: Warp 9
   diameter_mm: 98
-  assembly_pdf: null
+  assembly_pdf: L339N__98-2560_l339n-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
+    count: 1
+    od_in: 3.37
+    length_in: 6.0
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 2.25
     throat_length_in: null
-    part_number: null
+    part_number: 03040-1
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 3042.9
     burn_time_s: 8.82
     availability: regular
+    prop_weight_g: 1796
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/98mm_hp_rms/98-2560/98-2560_l339n-p_assy.pdf
+  notes:
+  - grain count inferred from liner 6.625" / grain 6.0"
+  - exit diameter assumed from nozzle family 03040
+  - 'incomplete geometry: grains.core_in, nozzle.throat_in'
 - designation: L400W
   enabled: false
   case: RMS-98/5120
   prop_info: White Lightning
   diameter_mm: 98
-  assembly_pdf: null
+  assembly_pdf: L400W__a90bd0ad-0c77-485f-8b12-df48246a44f3_98-5120_l400w-ps_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 2
+    od_in: 3.37
+    length_in: 6.0
+    core_in: 1.375
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 2.25
     throat_length_in: null
-    part_number: null
+    part_number: 01800-3
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 4641.58
     burn_time_s: 12.24
     availability: regular
+    prop_weight_g: 2696
+  assembly_pdf_url: https://www.aerotech-rocketry.com/uploads/a90bd0ad-0c77-485f-8b12-df48246a44f3_98-5120_l400w-ps_assy.pdf
+  notes:
+  - grain count inferred from liner 12.688" / grain 6.0"
+  - exit diameter assumed from nozzle family 01800
+  - core_in inferred from prop mass 2696g @ RCS - White Lightning dens=1820, snapped to 1.375
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: L952W
   enabled: false
   case: RMS-98/5120
   prop_info: White Lightning
   diameter_mm: 98
-  assembly_pdf: null
+  assembly_pdf: L952W__98-5120_l952w-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 2
+    od_in: 3.37
+    length_in: 6.0
+    core_in: 1.25
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 2.25
     throat_length_in: null
-    part_number: null
+    part_number: 01800-2
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 4656
     burn_time_s: 6.15
     availability: regular
+    prop_weight_g: 2749.7
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/98mm_hp_rms/98-5120/98-5120_l952w-p_assy.pdf
+  notes:
+  - grain count inferred from liner 12.688" / grain 6.0"
+  - exit diameter assumed from nozzle family 01800
+  - core_in inferred from prop mass 2749.7g @ RCS - White Lightning dens=1820, snapped to 1.25
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: M1075DM
   enabled: false
   case: RMS-98/7680
@@ -3677,13 +5050,17 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 2.25
     throat_length_in: null
     part_number: null
   thrustcurve:
     tot_impulse_Ns: 5571
     burn_time_s: 5.2
     availability: regular
+    prop_weight_g: 3846
+  notes:
+  - exit_in from PN/diameter default (2.25)
+  - 'incomplete geometry: grains.count, grains.od_in, grains.length_in, grains.core_in, nozzle.throat_in'
 - designation: M1305M
   enabled: false
   case: RMS-98/7680
@@ -3697,193 +5074,278 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 2.25
     throat_length_in: null
     part_number: null
   thrustcurve:
     tot_impulse_Ns: 6891
     burn_time_s: 4.8
     availability: regular
+    prop_weight_g: 4080
+  notes:
+  - exit_in from PN/diameter default (2.25)
+  - 'incomplete geometry: grains.count, grains.od_in, grains.length_in, grains.core_in, nozzle.throat_in'
 - designation: M1419W
   enabled: false
   case: RMS-98/7680
   prop_info: White Lightning
   diameter_mm: 98
-  assembly_pdf: null
+  assembly_pdf: M1419W__98-7680_m1419w-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 3
+    od_in: 3.37
+    length_in: 6.0
+    core_in: 1.25
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 2.25
     throat_length_in: null
-    part_number: null
+    part_number: 03040-3
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 7755.5
     burn_time_s: 7.1
     availability: regular
+    prop_weight_g: 4077
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/98mm_hp_rms/98-7680/98-7680_m1419w-p_assy.pdf
+  notes:
+  - grain count inferred from liner 18.75" / grain 6.0"
+  - exit diameter assumed from nozzle family 03040
+  - core_in inferred from prop mass 4077g @ RCS - White Lightning dens=1820, snapped to 1.25
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: M1600R
   enabled: false
   case: RMS-98/7680
   prop_info: Redline
   diameter_mm: 98
-  assembly_pdf: null
+  assembly_pdf: M1600R__98-7680_m1600r-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 3
+    od_in: 3.37
+    length_in: 6.0
+    core_in: 1.125
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 2.25
     throat_length_in: null
-    part_number: null
+    part_number: 03040-3
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 7084
     burn_time_s: 4
     availability: regular
+    prop_weight_g: 4026
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/98mm_hp_rms/98-7680/98-7680_m1600r-p_assy.pdf
+  notes:
+  - grain count inferred from liner 18.75" / grain 6.0"
+  - exit diameter assumed from nozzle family 03040
+  - core_in inferred from prop mass 4026g @ RCS - Redline dens=1730, snapped to 1.125
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: M1800FJ
   enabled: false
   case: RMS-98/10240
   prop_info: Black Max
   diameter_mm: 98
-  assembly_pdf: null
+  assembly_pdf: M1800FJ__98-10240_m1800fj-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 4
+    od_in: 3.37
+    length_in: 5.7
+    core_in: 1.5
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 2.25
     throat_length_in: null
-    part_number: null
+    part_number: 01800-4
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 8207.7
     burn_time_s: 4.5
     availability: regular
+    prop_weight_g: 5599
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/98mm_hp_rms/98-10240/98-10240_m1800fj-p_assy.pdf
+  notes:
+  - grain count inferred from liner 24.813" / grain 5.7"
+  - exit diameter assumed from nozzle family 01800
+  - core_in inferred from prop mass 5599g @ RCS - Black Jack dens=2086, snapped to 1.5
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: M1845NT
   enabled: false
   case: RMS-98/7680
   prop_info: Blue Thunder
   diameter_mm: 98
-  assembly_pdf: null
+  assembly_pdf: M1845NT__c551cf77-7331-46b4-98ee-90877541a060_98-7680_m1845nt-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 3
+    od_in: 3.37
+    length_in: 6.0
+    core_in: 1.125
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 2.25
     throat_length_in: null
-    part_number: null
+    part_number: 01800-4
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 8307
     burn_time_s: 4.43
     availability: regular
+    prop_weight_g: 3772
+  assembly_pdf_url: https://www.aerotech-rocketry.com/uploads/c551cf77-7331-46b4-98ee-90877541a060_98-7680_m1845nt-p_assy.pdf
+  notes:
+  - grain count inferred from liner 18.75" / grain 6.0"
+  - exit diameter assumed from nozzle family 01800
+  - core_in inferred from prop mass 3772g @ RCS - Blue Thunder dens=1625, snapped to 1.125
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: M1939W
   enabled: false
   case: RMS-98/10240
   prop_info: White Lightning
   diameter_mm: 98
-  assembly_pdf: null
+  assembly_pdf: M1939W__98-10240_m1939w-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 4
+    od_in: 3.37
+    length_in: 6.0
+    core_in: 1.125
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 2.25
     throat_length_in: null
-    part_number: null
+    part_number: 01800-4
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 10481.5
     burn_time_s: 6.2
     availability: regular
+    prop_weight_g: 5719.1
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/98mm_hp_rms/98-10240/98-10240_m1939w-p_assy.pdf
+  notes:
+  - grain count inferred from liner 24.813" / grain 6.0"
+  - exit diameter assumed from nozzle family 01800
+  - core_in inferred from prop mass 5719.1g @ RCS - White Lightning dens=1820, snapped to 1.125
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: M2000R
   enabled: false
   case: RMS-98/10240
   prop_info: Redline
   diameter_mm: 98
-  assembly_pdf: null
+  assembly_pdf: M2000R__98-10240_m2000r-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 4
+    od_in: 3.37
+    length_in: 6.0
+    core_in: 1.125
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 2.25
     throat_length_in: null
-    part_number: null
+    part_number: 01800-4
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 9218
     burn_time_s: 4
     availability: regular
+    prop_weight_g: 5368
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/98mm_hp_rms/98-10240/98-10240_m2000r-p_assy.pdf
+  notes:
+  - grain count inferred from liner 24.813" / grain 6.0"
+  - exit diameter assumed from nozzle family 01800
+  - core_in inferred from prop mass 5368g @ RCS - Redline dens=1730, snapped to 1.125
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: M2100G
   enabled: false
   case: RMS-98/7680
   prop_info: Mojave Green
   diameter_mm: 98
-  assembly_pdf: null
+  assembly_pdf: M2100G__98-7680_m2100g-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 3
+    od_in: 3.37
+    length_in: 6.0
+    core_in: 1.375
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 2.25
     throat_length_in: null
-    part_number: null
+    part_number: 01800-4
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 7802
     burn_time_s: 3.7
     availability: regular
+    prop_weight_g: 3948
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/98mm_hp_rms/98-7680/98-7680_m2100g-p_assy.pdf
+  notes:
+  - grain count inferred from liner 18.75" / grain 6.0"
+  - exit diameter assumed from nozzle family 01800
+  - core_in inferred from prop mass 3948g @ RCS - Mojave Green dens=1808, snapped to 1.375
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: M2400T
   enabled: false
   case: RMS-98/7680
   prop_info: Blue Thunder
   diameter_mm: 98
-  assembly_pdf: null
+  assembly_pdf: M2400T__98-7680_m2400t-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 3
+    od_in: 3.37
+    length_in: 6.0
+    core_in: 1.25
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 2.25
     throat_length_in: null
-    part_number: null
+    part_number: 01800-4
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 7716.5
     burn_time_s: 3.2
     availability: regular
+    prop_weight_g: 3692.6
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/98mm_hp_rms/98-7680/98-7680_m2400t-p_assy.pdf
+  notes:
+  - grain count inferred from liner 18.75" / grain 6.0"
+  - exit diameter assumed from nozzle family 01800
+  - core_in inferred from prop mass 3692.6g @ RCS - Blue Thunder dens=1625, snapped to 1.25
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: M2500T
   enabled: false
   case: RMS-98/10240
   prop_info: Blue Thunder
   diameter_mm: 98
-  assembly_pdf: null
+  assembly_pdf: M2500T__98-10240_m2500t-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 4
+    od_in: 3.37
+    length_in: 6.0
+    core_in: 1.375
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 2.25
     throat_length_in: null
-    part_number: null
+    part_number: 01800-5
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 9671
     burn_time_s: 3.85
     availability: regular
+    prop_weight_g: 4711.2
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/98mm_hp_rms/98-10240/98-10240_m2500t-p_assy.pdf
+  notes:
+  - grain count inferred from liner 24.813" / grain 6.0"
+  - exit diameter assumed from nozzle family 01800
+  - core_in inferred from prop mass 4711.2g @ RCS - Blue Thunder dens=1625, snapped to 1.375
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: M4500ST
   enabled: false
   case: RMS-98/7680
@@ -3897,13 +5359,17 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 2.25
     throat_length_in: null
     part_number: null
   thrustcurve:
     tot_impulse_Ns: 7301
     burn_time_s: 1.6
     availability: regular
+    prop_weight_g: 3425
+  notes:
+  - exit_in from PN/diameter default (2.25)
+  - 'incomplete geometry: grains.count, grains.od_in, grains.length_in, grains.core_in, nozzle.throat_in'
 - designation: M6000ST
   enabled: false
   case: RMS-98/10240
@@ -3917,73 +5383,105 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 2.25
     throat_length_in: null
     part_number: null
   thrustcurve:
     tot_impulse_Ns: 8247.1
     burn_time_s: 1.38
     availability: regular
+    prop_weight_g: 3868
+  notes:
+  - exit_in from PN/diameter default (2.25)
+  - 'incomplete geometry: grains.count, grains.od_in, grains.length_in, grains.core_in, nozzle.throat_in'
 - designation: M750W
   enabled: false
   case: RMS-98/10240
   prop_info: White Lightning
   diameter_mm: 98
-  assembly_pdf: null
+  assembly_pdf: M750W__98-10240_m750w-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 4
+    od_in: 3.37
+    length_in: 6.0
+    core_in: 1.25
   nozzle:
-    throat_in: null
-    exit_in: null
+    throat_in: 0.256
+    exit_in: 2.25
     throat_length_in: null
-    part_number: null
+    part_number: 01850-1
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 9325
     burn_time_s: 12.65
     availability: regular
+    prop_weight_g: 5540
+  likely_medusa: true
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/98mm_hp_rms/98-10240/98-10240_m750w-p_assy.pdf
+  notes:
+  - grain count inferred from liner 24.813" / grain 6.0"
+  - drawing indicates Medusa / multi-throat nozzle
+  - exit diameter assumed from nozzle family 01850
+  - core_in inferred from prop mass 5540g @ RCS - White Lightning dens=1820, snapped to 1.25
 - designation: N1000W
   enabled: false
   case: RMS-98/15360
   prop_info: White Lightning
   diameter_mm: 98
-  assembly_pdf: null
+  assembly_pdf: N1000W__98-15360_n1000w-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 6
+    od_in: 3.37
+    length_in: 6.0
+    core_in: 1.25
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 2.25
     throat_length_in: null
-    part_number: null
+    part_number: 01800-6
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 14126
     burn_time_s: 13.05
     availability: regular
+    prop_weight_g: 8293
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/98mm_hp_rms/98-15360/98-15360_n1000w-p_assy.pdf
+  notes:
+  - grain count inferred from liner 36.938" / grain 6.0"
+  - exit diameter assumed from nozzle family 01800
+  - core_in inferred from prop mass 8293g @ RCS - White Lightning dens=1820, snapped to 1.25
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: N2000W
   enabled: false
   case: RMS-98/15360
   prop_info: White Lightning
   diameter_mm: 98
-  assembly_pdf: null
+  assembly_pdf: N2000W__2534ab38-37ba-4a49-b999-217fc479f730_98-15360_n2000w-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 6
+    od_in: 3.37
+    length_in: 6.0
+    core_in: 1.5
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 2.25
     throat_length_in: null
-    part_number: null
+    part_number: 01800-5
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 13347.1
     burn_time_s: 6.9
     availability: regular
+    prop_weight_g: 7752.6
+  assembly_pdf_url: https://www.aerotech-rocketry.com/uploads/2534ab38-37ba-4a49-b999-217fc479f730_98-15360_n2000w-p_assy.pdf
+  notes:
+  - grain count inferred from liner 36.938" / grain 6.0"
+  - exit diameter assumed from nozzle family 01800
+  - core_in inferred from prop mass 7752.6g @ RCS - White Lightning dens=1820, snapped to 1.5
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: N2220DM
   enabled: false
   case: RMS-98/15360
@@ -3997,33 +5495,46 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 2.25
     throat_length_in: null
     part_number: null
   thrustcurve:
     tot_impulse_Ns: 10657
     burn_time_s: 5.4
     availability: regular
+    prop_weight_g: 7183
+  notes:
+  - exit_in from PN/diameter default (2.25)
+  - 'incomplete geometry: grains.count, grains.od_in, grains.length_in, grains.core_in, nozzle.throat_in'
 - designation: N3300R
   enabled: false
   case: RMS-98/15360
   prop_info: Redline
   diameter_mm: 98
-  assembly_pdf: null
+  assembly_pdf: N3300R__4c4140b8-6057-4f11-bb29-535b3420273c_98-15360_n3300r-p_assy.pdf
   grains:
-    count: null
-    od_in: null
-    length_in: null
-    core_in: null
+    count: 6
+    od_in: 3.37
+    length_in: 6.0
+    core_in: 1.375
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 2.25
     throat_length_in: null
-    part_number: null
+    part_number: 01800-5
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 14041
     burn_time_s: 4.37
     availability: regular
+    prop_weight_g: 7512
+  assembly_pdf_url: https://www.aerotech-rocketry.com/uploads/4c4140b8-6057-4f11-bb29-535b3420273c_98-15360_n3300r-p_assy.pdf
+  notes:
+  - grain count inferred from liner 36.938" / grain 6.0"
+  - exit diameter assumed from nozzle family 01800
+  - core_in inferred from prop mass 7512g @ RCS - Redline dens=1730, snapped to 1.375
+  - 'incomplete geometry: nozzle.throat_in'
 - designation: N4000W-PS
   enabled: false
   case: RMS-98/20480
@@ -4037,19 +5548,23 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 2.25
     throat_length_in: null
     part_number: null
   thrustcurve:
     tot_impulse_Ns: 18183.8
     burn_time_s: 4.65
     availability: regular
+    prop_weight_g: 9800
+  notes:
+  - exit_in from PN/diameter default (2.25)
+  - 'incomplete geometry: grains.count, grains.od_in, grains.length_in, grains.core_in, nozzle.throat_in'
 - designation: N4800T
   enabled: false
   case: RMS-98/18000
   prop_info: Blue Thunder
   diameter_mm: 98
-  assembly_pdf: null
+  assembly_pdf: N4800T__98-18000_n4800t-p_assy.pdf
   grains:
     count: null
     od_in: null
@@ -4057,10 +5572,17 @@ motors:
     core_in: null
   nozzle:
     throat_in: null
-    exit_in: null
+    exit_in: 2.25
     throat_length_in: null
-    part_number: null
+    part_number: 03040-7
+    div_half_deg: 15.0
+    conv_half_deg: 60.0
   thrustcurve:
     tot_impulse_Ns: 19361
     burn_time_s: 4.44
     availability: OOP
+    prop_weight_g: 9570.8
+  assembly_pdf_url: http://www.aerotech-rocketry.com/customersite/resource_library/aerotech_rms_assy_dwgs/98mm_hp_rms/98-18000/98-18000_n4800t-p_assy.pdf
+  notes:
+  - exit diameter assumed from nozzle family 03040
+  - 'incomplete geometry: grains.count, grains.od_in, grains.length_in, grains.core_in, nozzle.throat_in'
