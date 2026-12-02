@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""Simulate all enabled motors at a fixed global erosionCoeff (constantScale).
+
+Does not optimize — just evaluates one shared coefficient against thrustcurve.org
+and writes per-motor metrics + a summary CSV/JSON/plot.
+
+Examples
+    python eval_global_erosion.py
+    python eval_global_erosion.py --coeff 2.68e-10
+    python eval_global_erosion.py --smoke
+    python eval_global_erosion.py --motors L1520T,J570W
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import os
+import sys
+import traceback
+from typing import Any, Dict, List
+
+_ROOT = os.path.dirname(os.path.abspath(__file__))
+if _ROOT not in sys.path:
+    sys.path.insert(0, _ROOT)
+
+from erosion_fit.catalog import load_catalog, select_motors  # noqa: E402
+from erosion_fit.global_fit import (  # noqa: E402
+    aggregate_metrics,
+    evaluate_case,
+    prepare_case,
+)
+from erosion_fit.plotting import plot_global_summary  # noqa: E402
+
+
+def _write_csv(path: str, rows: List[Dict[str, Any]]) -> None:
+    if not rows:
+        return
+    fields: List[str] = []
+    for r in rows:
+        for k in r.keys():
+            if k not in fields and k not in ("series", "stats", "metrics"):
+                fields.append(k)
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    with open(path, "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=fields, extrasaction="ignore")
+        w.writeheader()
+        for r in rows:
+            w.writerow({k: r.get(k) for k in fields})
+
+
+def main(argv: List[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(
+        description="Evaluate enabled motors at a fixed global erosionCoeff"
+    )
+    ap.add_argument("--catalog", default=os.path.join(_ROOT, "erosion_fit", "motors.yaml"))
+    ap.add_argument("--out", default="erosion_fit_global_eval")
+    ap.add_argument("--cache", default="erosion_fit_cache")
+    ap.add_argument("--coeff", type=float, default=2.68e-10, help="erosionCoeff m/(s·Pa)")
+    ap.add_argument("--motors", help="Comma-separated designations (default: all enabled)")
+    ap.add_argument("--smoke", action="store_true", help="Only test_set motors")
+    ap.add_argument("--timestep", type=float, default=0.001)
+    ap.add_argument("--weights", default="rmse=1,impulse=0.5,burn_time=0.5,peak=0.25")
+    args = ap.parse_args(argv)
+
+    weights: Dict[str, float] = {}
+    for part in args.weights.split(","):
+        part = part.strip()
+        if not part:
+            continue
+        k, v = part.split("=")
+        weights[k.strip()] = float(v)
+
+    catalog = load_catalog(args.catalog)
+    defaults = catalog.get("defaults") or {}
+    names = [s.strip() for s in args.motors.split(",")] if args.motors else None
+    test_only = bool(args.smoke) and names is None
+    motors = select_motors(catalog, names=names, test_set_only=test_only)
+    if not motors:
+        print("No motors selected.")
+        return 1
+
+    print(
+        "Evaluating {} motor(s) at constantScale erosion_coeff={:.6g}".format(
+            len(motors), args.coeff
+        )
+    )
+    os.makedirs(args.out, exist_ok=True)
+    os.makedirs(args.cache, exist_ok=True)
+
+    rows: List[Dict[str, Any]] = []
+    failures: List[str] = []
+    for entry in motors:
+        des = entry.get("designation")
+        try:
+            print("  {}".format(des), flush=True)
+            case = prepare_case(entry, defaults, args.cache)
+            row = evaluate_case(
+                case,
+                model="constantScale",
+                value=args.coeff,
+                weights=weights,
+                timestep=args.timestep,
+            )
+            light = {k: v for k, v in row.items() if k not in ("series", "stats", "metrics")}
+            rows.append(light)
+            print(
+                "    rmse={:.4f}  obj={:.4f}  dThroat={:.3f} mm  I={:.1f} Ns".format(
+                    light["rmse"],
+                    light["objective"],
+                    light["final_d_throat_mm"],
+                    light["sim_impulse"],
+                ),
+                flush=True,
+            )
+        except Exception as e:  # noqa: BLE001
+            failures.append("{}: {}".format(des, e))
+            print("  FAILED {}: {}".format(des, e), flush=True)
+            traceback.print_exc()
+
+    if not rows:
+        print("No successful sims.")
+        return 2
+
+    agg = aggregate_metrics(rows)
+    _write_csv(os.path.join(args.out, "per_motor.csv"), rows)
+    plot_global_summary(
+        os.path.join(args.out, "summary.png"),
+        rows,
+        model="constantScale",
+        global_value=args.coeff,
+        param="erosion_coeff",
+    )
+    summary = {
+        "erosion_model": "constantScale",
+        "erosion_coeff": args.coeff,
+        "aggregate": agg,
+        "n_ok": len(rows),
+        "failures": failures,
+        "weights": weights,
+    }
+    with open(os.path.join(args.out, "summary.json"), "w", encoding="utf-8") as fh:
+        json.dump(summary, fh, indent=2)
+
+    print(
+        "\nDone. n={}  mean_rmse={:.4f}  mean_obj={:.4f}  median_rmse={:.4f}".format(
+            agg["n"], agg["mean_rmse"], agg["mean_objective"], agg["median_rmse"]
+        )
+    )
+    print("Wrote {}".format(os.path.abspath(args.out)))
+    if failures:
+        print("Failures ({}):".format(len(failures)))
+        for f in failures:
+            print(" ", f)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
