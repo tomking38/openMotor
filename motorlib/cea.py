@@ -22,6 +22,7 @@ import numpy as np
 # 1000 psi, the usual textbook / static-fire reference pressure.
 P_REF_PA = 1000.0 * 6894.757293168
 DEFAULT_T0 = 298.15
+DEFAULT_CP_SOLID = 1250.0  # J/(kg·K), sensible heat of the solid when T0 leaves 298.15 K
 DEFAULT_P_MIN = 0.5e6
 DEFAULT_P_MAX = 15.0e6
 DEFAULT_POINTS = 9
@@ -166,6 +167,7 @@ class Ingredient:
     enthalpy: Optional[float] = None
     enthalpy_units: str = "kJ/mol"
     notes: str = ""
+    solid_cp: float = DEFAULT_CP_SOLID
 
     def formula_dict(self) -> Dict[str, float]:
         return {} if not self.formula else {symbol: count for symbol, count in self.formula}
@@ -468,8 +470,32 @@ def theoretical_density(items: Sequence[Mapping[str, Any]]) -> float:
     return 1000.0 / specific_volume
 
 
+def mixture_solid_cp(recipe: Mapping[str, Any], normalized: Sequence[Mapping[str, Any]]) -> float:
+    """Mass-weighted solid heat capacity in J/(kg·K).
+
+    A recipe-level ``solidHeatCapacity`` overrides the ingredients. Otherwise
+    each ingredient uses its own ``solid_cp`` (default 1250).
+    """
+    explicit = recipe.get("solidHeatCapacity") if isinstance(recipe, Mapping) else None
+    if explicit:
+        return float(explicit)
+    total = 0.0
+    for item in normalized:
+        heat = DEFAULT_CP_SOLID
+        if item["key"] == CUSTOM_KEY:
+            custom = item.get("custom") or {}
+            if custom.get("solidHeatCapacity"):
+                heat = float(custom["solidHeatCapacity"])
+        else:
+            spec = INGREDIENTS.get(item["key"])
+            if spec is not None:
+                heat = float(spec.solid_cp)
+        total += float(item["weight"]) * heat
+    return total or DEFAULT_CP_SOLID
+
+
 def _cache_key(normalized: Sequence[Mapping[str, Any]], t0: float, mode: str,
-               pmin: float, pmax: float, points: int) -> tuple:
+               pmin: float, pmax: float, points: int, solid_cp: float) -> tuple:
     rows = []
     for item in normalized:
         custom_key: tuple = ()
@@ -481,7 +507,10 @@ def _cache_key(normalized: Sequence[Mapping[str, Any]], t0: float, mode: str,
                 round(custom["enthalpy"], 6), custom["enthalpyUnits"], round(custom["temperature"], 4),
             )
         rows.append((item["key"], round(float(item["weight"]), 8), custom_key))
-    return (tuple(rows), round(float(t0), 4), mode, round(float(pmin), 1), round(float(pmax), 1), int(points))
+    return (
+        tuple(rows), round(float(t0), 4), mode, round(float(pmin), 1),
+        round(float(pmax), 1), int(points), round(float(solid_cp), 3),
+    )
 
 
 def _require_cea():
@@ -585,7 +614,8 @@ def _station(sol, index: int) -> Dict[str, float]:
 
 
 def _solve_grid(normalized: Sequence[Mapping[str, Any]], pressures_pa: np.ndarray,
-                t0: float, mode: str) -> Tuple[List[Dict[str, float]], List[Dict[str, float]], List[str]]:
+                t0: float, mode: str, solid_cp: float = DEFAULT_CP_SOLID
+                ) -> Tuple[List[Dict[str, float]], List[Dict[str, float]], List[str]]:
     """Run one RocketSolver across the pressure grid. Returns chamber, throat, warnings."""
     cea = _require_cea()
     used: set = set()
@@ -600,14 +630,15 @@ def _solve_grid(normalized: Sequence[Mapping[str, Any]], pressures_pa: np.ndarra
     except Exception as exc:
         raise CeaError(f"CEA could not build this reactant set: {exc}") from exc
 
+    # Formation enthalpy is evaluated at 298.15 K, where every card is valid.
+    # Grain temperature enters as a solid sensible-heat offset c_p (T0 − 298.15).
+    # At T0 = 298.15 K the offset is zero and hc matches a direct 298.15 K call.
     try:
-        hc = float(reactants.calc_property(cea.ENTHALPY, weights, float(t0)) / cea.R)
+        h_ref = float(reactants.calc_property(cea.ENTHALPY, weights, DEFAULT_T0))
     except Exception as exc:
-        raise CeaError(
-            f"CEA could not evaluate the reactant enthalpy at {t0:.2f} K. "
-            f"Initial temperature must stay near the reactant reference (298.15 K) "
-            f"unless the cards have heat-capacity data. ({exc})"
-        ) from exc
+        raise CeaError(f"CEA could not evaluate the reactant enthalpy at 298.15 K ({exc})") from exc
+    sensible = float(solid_cp) * (float(t0) - DEFAULT_T0)
+    hc = (h_ref + sensible) / float(cea.R)
 
     chambers: List[Dict[str, float]] = []
     throats: List[Dict[str, float]] = []
@@ -723,6 +754,11 @@ def _recipe_options(recipe: Mapping[str, Any]) -> Tuple[List[Dict[str, Any]], fl
         raise CeaError("CEA recipe must be a dictionary.")
     normalized = normalize_ingredients(recipe.get("ingredients") or [])
     t0 = float(recipe.get("initialTemperature", DEFAULT_T0) or DEFAULT_T0)
+    # Motor grain temperature, set only while Enable Temperature Effects is on.
+    from .temperatureEffects import grain_temperature_override
+    override = grain_temperature_override()
+    if override is not None:
+        t0 = float(override)
     if not math.isfinite(t0) or t0 <= 0:
         raise CeaError("Initial reactant temperature must be a positive value in kelvin.")
     mode = str(recipe.get("equilibrium") or "shifting").strip().lower()
@@ -743,12 +779,13 @@ def build_pressure_table(recipe: Mapping[str, Any]) -> PressureTable:
     not call CEA again.
     """
     normalized, t0, mode, pmin, pmax, points = _recipe_options(recipe)
-    key = _cache_key(normalized, t0, mode, pmin, pmax, points)
+    solid_cp = mixture_solid_cp(recipe, normalized)
+    key = _cache_key(normalized, t0, mode, pmin, pmax, points, solid_cp)
     cached = _TABLE_CACHE.get(key)
     if cached is not None:
         return cached
     grid = pressure_grid(pmin, pmax, points)
-    chambers, throats, warnings = _solve_grid(normalized, grid, t0, mode)
+    chambers, throats, warnings = _solve_grid(normalized, grid, t0, mode, solid_cp)
     try:
         rho = theoretical_density(normalized)
     except CeaError as exc:
@@ -763,7 +800,9 @@ def solve_at_pressure(recipe: Mapping[str, Any], pressure: float) -> Dict[str, A
     """One direct CEA solve, not the interpolant. Used to check the pressure table."""
     normalized, t0, mode, _, _, _ = _recipe_options(recipe)
     pressures = np.array([float(pressure)], dtype=float)
-    chambers, throats, warnings = _solve_grid(normalized, pressures, t0, mode)
+    chambers, throats, warnings = _solve_grid(
+        normalized, pressures, t0, mode, mixture_solid_cp(recipe, normalized)
+    )
     row = dict(chambers[0])
     row["cstar"] = chambers[0]["cstar"]
     for name, value in throats[0].items():

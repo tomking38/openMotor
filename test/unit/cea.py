@@ -191,8 +191,10 @@ class TestCeaPropellantIntegration(unittest.TestCase):
     def test_legacy_properties_round_trip_without_cea_key(self):
         propellant = _propellant()
         stored = propellant.getProperties()
-        self.assertEqual(set(stored), {"name", "density", "tabs"})
         self.assertEqual(stored["tabs"], _MANUAL["tabs"])
+        self.assertNotIn("cea", stored)
+        self.assertAlmostEqual(stored["sigmaP"], 0.002)
+        self.assertAlmostEqual(stored["burnRateReferenceTemp"], 298.15)
         again = motorlib.propellant.Propellant(yaml.safe_load(yaml.safe_dump(stored)))
         self.assertEqual(again.getProperties(), stored)
         self.assertFalse(again.ceaRequested())

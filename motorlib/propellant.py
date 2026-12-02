@@ -30,8 +30,15 @@ class Propellant(PropertyCollection):
         self.props['name'] = StringProperty('Name')
         self.props['density'] = FloatProperty('Density', 'kg/m^3', 1, 10000)
         self.props['tabs'] = TabularProperty('Properties', PropellantTab)
-        # CEA recipe lives beside the property bag so legacy getProperties()
-        # dicts stay exactly {name, density, tabs} until a user opts in.
+        # Used only while the motor's Enable Temperature Effects switch is on.
+        # Defaults keep a legacy file, which has neither key, on the usual AP composite sensitivity.
+        self.props['sigmaP'] = FloatProperty('Temperature Sensitivity σ_p', '1/K', 0, 0.02)
+        self.props['sigmaP'].setValue(0.002)
+        self.props['burnRateReferenceTemp'] = FloatProperty('Burn Rate Reference Temperature', 'K', 200, 500)
+        self.props['burnRateReferenceTemp'].setValue(298.15)
+        # CEA recipe lives beside the property bag so a legacy file does not
+        # gain a cea block until the user opts in. sigmaP is a normal property
+        # with a default, so old files load and simply keep 0.002 /K.
         self.cea = None
         self._cea_table = None
         self._cea_runtime_error = None
@@ -73,10 +80,17 @@ class Propellant(PropertyCollection):
         return True
 
     def getCeaTable(self):
-        """Cached pressure table for the saved recipe. Raises if CEA cannot run."""
-        if self._cea_table is None:
-            from .cea import build_pressure_table
+        """Cached pressure table for the saved recipe. Raises if CEA cannot run.
+
+        The cache follows the motor grain temperature while temperature effects
+        are on, so a cold soak and a hot soak do not share one table.
+        """
+        from .cea import build_pressure_table
+        from .temperatureEffects import grain_temperature_override
+        token = grain_temperature_override()
+        if self._cea_table is None or getattr(self, "_cea_table_t0", None) != token:
             self._cea_table = build_pressure_table(self.cea)
+            self._cea_table_t0 = token
         return self._cea_table
 
     def getCeaErosionState(self, pressure):
@@ -130,6 +144,10 @@ class Propellant(PropertyCollection):
             max_valid = self.getMaximumValidPressure()
             for tab in tabs:
                 ball_a, ball_n = tab['a'], tab['n']
+                from .temperatureEffects import temperature_scale
+                factor = temperature_scale()
+                if factor is not None:
+                    ball_a *= factor
                 exponent = 1.0 / (1.0 - ball_n)
                 guess = self._closed_form_pressure(kn, density, tab)
                 pressure = guess if guess and guess > 0 else 1.0e6
@@ -170,6 +188,10 @@ class Propellant(PropertyCollection):
     def _closed_form_pressure(kn, density, tab):
         """Manual-mode equilibrium pressure for one burn-rate tab. Used as the CEA iteration's first guess."""
         ball_a, ball_n = tab['a'], tab['n']
+        from .temperatureEffects import temperature_scale
+        factor = temperature_scale()
+        if factor is not None:
+            ball_a *= factor
         gamma, temp, molar_mass = tab['k'], tab['t'], tab['m']
         num = kn * density * ball_a
         exponent = 1 / (1 - ball_n)
@@ -194,7 +216,13 @@ class Propellant(PropertyCollection):
     def getBurnRate(self, pressure):
         """Returns the propellant's burn rate for the given pressure"""
         ballA, ballN, _, _, _ = self.getCombustionProperties(pressure)
-        return ballA * (pressure ** ballN)
+        rate = ballA * (pressure ** ballN)
+        # None while temperature effects are off, so this is the original product.
+        from .temperatureEffects import temperature_scale
+        factor = temperature_scale()
+        if factor is None:
+            return rate
+        return rate * factor
 
     def getPressureFromKn(self, kn):
         if self.ceaIsActive():
@@ -205,6 +233,10 @@ class Propellant(PropertyCollection):
         tabPressures = []
         for tab in self.getProperty('tabs'):
             ballA, ballN, gamma, temp, molarMass = tab['a'], tab['n'], tab['k'], tab['t'], tab['m']
+            from .temperatureEffects import temperature_scale
+            factor = temperature_scale()
+            if factor is not None:
+                ballA *= factor
             num = kn * density * ballA
             exponent = 1 / (1 - ballN)
             denom = ((gamma / ((gasConstant / molarMass) * temp)) * ((2 / (gamma + 1)) ** ((gamma + 1) / (gamma - 1)))) ** 0.5

@@ -78,6 +78,24 @@ class MotorConfig(PropertyCollection):
         self.props["enableNasaCea"] = BooleanProperty("Enable NASA CEA")
         self.props["enableNasaCea"].setValue(True)
         # <<< NASA CEA
+        # >>> EROSIVE BURNING (off reproduces the original a·P^n step)
+        from .erosiveBurning import DEFAULT_BETA, DEFAULT_SOLID_CP, DEFAULT_SURFACE_TEMPERATURE, MODELS
+        self.props["erosiveModel"] = EnumProperty("Erosive Burning", list(MODELS))
+        self.props["erosiveScale"] = FloatProperty("Erosive Scale", "", 0, 5)
+        self.props["erosiveScale"].setValue(1.0)
+        self.props["erosiveBeta"] = FloatProperty("Lenoir β", "", 0, 200)
+        self.props["erosiveBeta"].setValue(DEFAULT_BETA)
+        self.props["erosiveSurfaceTemperature"] = FloatProperty("Lenoir Surface Temperature", "K", 400, 1500)
+        self.props["erosiveSurfaceTemperature"].setValue(DEFAULT_SURFACE_TEMPERATURE)
+        self.props["erosiveSolidHeat"] = FloatProperty("Lenoir Solid Heat Capacity", "J/(kg*K)", 100, 5000)
+        self.props["erosiveSolidHeat"].setValue(DEFAULT_SOLID_CP)
+        self.props["erosiveAlpha"] = FloatProperty("Lenoir α (0 = from heat transfer)", "", 0, 0.01)
+        # >>> TEMPERATURE EFFECTS (off leaves burn rate and CEA T0 unchanged)
+        self.props["enableTemperatureEffects"] = BooleanProperty("Enable Temperature Effects")
+        self.props["enableTemperatureEffects"].setValue(False)
+        self.props["grainTemperature"] = FloatProperty("Initial Grain Temperature", "K", 200, 400)
+        self.props["grainTemperature"].setValue(298.15)
+        # <<< TEMPERATURE EFFECTS
 
 
 class Motor:
@@ -175,10 +193,23 @@ class Motor:
     def calcIdealPressure(self, regDepth, dThroat, kn=None):
         """Returns the steady-state pressure of the motor at a given reg. Kn is calculated automatically, but it can
         optionally be passed in to save time on motors where calculating surface area is expensive."""
+        from .temperatureEffects import temperature_scope
         with self._cea_scope():
-            if kn is None:
-                kn = self.calcKN(regDepth, dThroat)
-            return self.propellant.getPressureFromKn(kn)
+            with temperature_scope(self):
+                if kn is None:
+                    kn = self.calcKN(regDepth, dThroat)
+                baseline = self.propellant.getPressureFromKn(kn)
+                from .erosiveBurning import equilibrium_pressure, model_is_active
+                model = self.config.props.get("erosiveModel")
+                selected = model.getValue() if model is not None else None
+                if not model_is_active(selected):
+                    return baseline
+                adjusted = equilibrium_pressure(
+                    self, regDepth, self.nozzle.getThroatArea(dThroat), kn, baseline
+                )
+                if adjusted is None:
+                    return baseline
+                return adjusted
 
     def calcForce(self, chamberPres, dThroat, exitPres=None):
         """Calculates the force of the motor at a given regression depth per grain. Calculates exit pressure by
@@ -255,8 +286,10 @@ class Motor:
         pressure, thrust, and throat erosion. With the switch off, or with a
         propellant that is not a CEA propellant, the original manual path is used.
         """
+        from .temperatureEffects import temperature_scope
         with self._cea_scope():
-            return self._runSimulation(callback)
+            with temperature_scope(self):
+                return self._runSimulation(callback)
 
     def _runSimulation(self, callback=None) -> SimulationResult:
         """Runs a simulation of the motor and returns a simRes instance with the results. Constraints are checked,
@@ -356,6 +389,7 @@ class Motor:
         simRes.channels["exitPressure"].addData(0)
         simRes.channels["dThroat"].addData(0)
         simRes.channels["machNumber"].addData([0 for grain in self.grains])
+        simRes.channels["erosiveRatio"].addData([1.0 for grain in self.grains])
 
         # Check port/throat ratio and add a warning if it is not large enough
         aftPort = self.grains[-1].getPortArea(0)
@@ -380,6 +414,9 @@ class Motor:
                 )
 
         # Perform timesteps
+        from .erosiveBurning import grain_augmentation, model_is_active
+        erosive_model = self.config.props.get("erosiveModel")
+        erosive_on = model_is_active(erosive_model.getValue() if erosive_model is not None else None)
         # >>> IGNITER TRANSIENT (thrust starts at zero, so keep going while it is still rising)
         while simRes.shouldContinueSim(burnoutThrustThres) or (
             transient
@@ -393,6 +430,7 @@ class Motor:
             perGrainMassFlow = [0 for grain in self.grains]
             perGrainMassFlux = [0 for grain in self.grains]
             perGrainWeb = [0 for grain in self.grains]
+            perGrainErosive = [1.0 for grain in self.grains]
             for gid, grain in enumerate(self.grains):
                 if grain.getWebLeft(perGrainReg[gid]) > burnoutWebThres:
                     # Calculate regression at the current pressure
@@ -402,6 +440,14 @@ class Motor:
                     # >>> HUMP (burn rate multiplier for this grain's web position)
                     reg *= hump.burnRateMultiplier(self, grain, perGrainReg[gid])
                     # <<< HUMP
+                    if erosive_on and dTime > 0:
+                        augmented = grain_augmentation(
+                            self, gid, perGrainReg, massFlow, dTime, reg / dTime,
+                            simRes.channels["pressure"].getLast(),
+                        )
+                        if augmented is not None:
+                            reg = dTime * augmented[0]
+                            perGrainErosive[gid] = augmented[1]
                     # Find the mass flux through the grain based on the mass flow fed into from grains above it
                     perGrainMassFlux[gid] = grain.getPeakMassFlux(
                         massFlow, dTime, perGrainReg[gid], reg, density
@@ -427,6 +473,7 @@ class Motor:
             simRes.channels["mass"].addData(perGrainMass)
             simRes.channels["massFlow"].addData(perGrainMassFlow)
             simRes.channels["massFlux"].addData(perGrainMassFlux)
+            simRes.channels["erosiveRatio"].addData(perGrainErosive)
 
             # Calculate KN
             dThroat = simRes.channels["dThroat"].getLast()

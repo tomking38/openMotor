@@ -3,6 +3,7 @@ from PyQt6.QtWidgets import QHBoxLayout, QLabel, QMessageBox, QPushButton, QWidg
 import motorlib.units
 from motorlib.cea import availability_message, cea_available
 from motorlib.propellant import Propellant
+from motorlib.temperatureEffects import pressure_exponent_sensitivity
 
 from .ceaPropellantEditor import CeaPropellantPanel
 from .collectionEditor import CollectionEditor
@@ -53,6 +54,11 @@ class PropellantEditor(CollectionEditor):
         self.layout().insertWidget(1, self.ceaPanel)
         self.layout().insertWidget(2, self.fallbackNote)
 
+        self.piKLabel = QLabel("π_K = σ_p / (1 − n)")
+        self.piKLabel.setObjectName("piKLabel")
+        self.piKLabel.setWordWrap(True)
+        self.stats.addWidget(self.piKLabel)
+
         self.propellantPreview = PropellantPreviewWidget()
         self.propellantPreview.hide()
         self.stats.addWidget(self.propellantPreview)
@@ -82,8 +88,23 @@ class PropellantEditor(CollectionEditor):
         self.propellantPreview.setPreferences(self.preferences)
 
     def propertyUpdate(self):
+        self._updatePiK()
         previewProp = Propellant(self.getProperties())
         self.propellantPreview.loadPropellant(previewProp)
+
+    def _updatePiK(self):
+        sigma_editor = self.propertyEditors.get("sigmaP")
+        tab_editor = self.propertyEditors.get("tabs")
+        if sigma_editor is None or tab_editor is None:
+            self.piKLabel.setText("π_K = σ_p / (1 − n)")
+            return
+        tabs = tab_editor.getValue() or []
+        exponent = tabs[0]["n"] if tabs else 0.0
+        sensitivity = pressure_exponent_sensitivity(sigma_editor.getValue(), exponent)
+        if sensitivity is None:
+            self.piKLabel.setText("π_K = σ_p / (1 − n) is undefined for n ≥ 1")
+            return
+        self.piKLabel.setText("π_K = σ_p / (1 − n) = {:.6g} 1/K".format(sensitivity))
 
     def loadProperties(self, obj):
         self._suspend_cea = True

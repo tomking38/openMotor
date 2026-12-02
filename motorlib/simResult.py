@@ -118,7 +118,7 @@ singleValueChannels = [
     "exitPressure",
     "dThroat",
 ]
-multiValueChannels = ["mass", "massFlow", "massFlux", "regression", "web", "machNumber"]
+multiValueChannels = ["mass", "massFlow", "massFlux", "regression", "web", "machNumber", "erosiveRatio"]
 
 
 class SimulationResult:
@@ -146,6 +146,7 @@ class SimulationResult:
             "exitPressure": LogChannel("Nozzle Exit Pressure", float, "Pa"),
             "dThroat": LogChannel("Change in Throat Diameter", float, "m"),
             "machNumber": LogChannel("Core Mach Number", tuple, ""),
+            "erosiveRatio": LogChannel("Erosive Burn Rate Ratio", tuple, ""),
         }
 
     def addAlert(self, alert):

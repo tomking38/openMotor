@@ -15,7 +15,9 @@ unitLabels = {
     'kg/(m^2*s)': 'Mass Flux',
     'm/(s*Pa^n)': 'Burn Rate Coefficient',
     '(m*Pa)/s': 'Nozzle Slag Coefficient',
-    'm/(s*Pa)': 'Nozzle Erosion Coefficient'
+    'm/(s*Pa)': 'Nozzle Erosion Coefficient',
+    'K': 'Temperature',
+    '1/K': 'Temperature Sensitivity'
 }
 
 unitTable = [
@@ -60,7 +62,15 @@ unitTable = [
     ('m/(s*Pa)', 'um/(s*mPa)', 1E9),
 
     ('m/(s*Pa^n)', 'in/(s*psi^n)', 39.37), # Ratio converts m/s to in/s. The pressure conversion must be done separately
-    ('m/(s*Pa^n)', 'mm/(s*Pa^n)', 1000)
+    ('m/(s*Pa^n)', 'mm/(s*Pa^n)', 1000),
+
+    ('1/K', '%/K', 100)
+]
+
+# Affine conversions: dest = origin * scale + offset. Temperature cannot use a pure ratio.
+affineTable = [
+    ('K', '°C', 1.0, -273.15),
+    ('K', '°F', 1.8, -459.67),
 ]
 
 # Some base units are... not well chosen because any reasonable value in them will have too many/few digits to edit,
@@ -75,6 +85,11 @@ def getAllConversions(unit):
             allConversions.append(conversion[1])
         elif conversion[1] == unit:
             allConversions.append(conversion[0])
+    for origin, dest, _scale, _offset in affineTable:
+        if origin == unit and dest not in allConversions:
+            allConversions.append(dest)
+        elif dest == unit and origin not in allConversions:
+            allConversions.append(origin)
     for internalOnlyUnit in internalOnlyUnits:
         if internalOnlyUnit in allConversions:
             allConversions.remove(internalOnlyUnit)
@@ -91,14 +106,28 @@ def getConversion(originUnit, destUnit):
             return 1/conversion[2]
     raise KeyError("Cannot find conversion from <" + originUnit + "> to <" + destUnit + ">")
 
+def _affine_conversion(originUnit, destUnit):
+    """Return (scale, offset) for dest = origin * scale + offset, or None."""
+    if originUnit == destUnit:
+        return None
+    for origin, dest, scale, offset in affineTable:
+        if origin == originUnit and dest == destUnit:
+            return scale, offset
+        if origin == destUnit and dest == originUnit:
+            return 1.0 / scale, -offset / scale
+    return None
+
 def convert(quantity, originUnit, destUnit):
     """Returns the value of 'quantity' when it is converted from 'originUnit' to 'destUnit'."""
+    affine = _affine_conversion(originUnit, destUnit)
+    if affine is not None:
+        scale, offset = affine
+        return quantity * scale + offset
     return quantity * getConversion(originUnit, destUnit)
 
 def convertAll(quantities, originUnit, destUnit):
     """Converts a list of values from 'originUnit' to 'destUnit'."""
-    convRate = getConversion(originUnit, destUnit)
-    return [q * convRate for q in quantities]
+    return [convert(q, originUnit, destUnit) for q in quantities]
 
 def convFormat(quantity, originUnit, destUnit, places=3):
     """Takes in a quantity in originUnit, converts it to destUnit and outputs a rounded and formatted string that

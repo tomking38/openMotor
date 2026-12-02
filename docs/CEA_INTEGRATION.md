@@ -50,7 +50,7 @@ with \(\rho_i\) in g/cm³ and the result in kg/m³. It ignores voids and cure sh
 
 ### Initial temperature
 
-`initialTemperature` (default 298.15 K) is the reactant temperature passed to CEA as the mixture enthalpy \(h_c(T_0)\). Phase 2 can set \(T_0\) from the grain temperature without a new solver. The cards themselves do not carry solid heat-capacity polynomials, so \(T_0\) has to stay near room temperature or CEA will reject the enthalpy evaluation.
+`initialTemperature` (default 298.15 K) is the reactant temperature. The formation enthalpy is evaluated at 298.15 K and a solid sensible-heat offset \(c_p(T_0-298.15)\) is added, with \(c_p = 1250\,\mathrm{J/(kg\cdot K)}\) unless the recipe sets `solidHeatCapacity`. At 298.15 K the offset is zero. While Enable Temperature Effects is on, the motor grain temperature replaces this value for that run. See `docs/EROSIVE_BURNING_AND_TEMPERATURE.md`.
 
 ## Equilibrium, gas vs condensed, and c*
 
