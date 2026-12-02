@@ -19,8 +19,18 @@ def build_motor(
     prop_props: Optional[Dict] = None,
     erosion_coeff: float = 0.0,
     timestep: Optional[float] = None,
+    erosion_model: str = "constantScale",
+    erosion_scale: float = 1.0,
+    erosion_oxidizer_fraction: float = 0.40,
+    erosion_oh_fraction: float = 0.02,
+    erosion_nozzle_density: float = 1900.0,
+    erosion_throat_radius_of_curvature: float = 0.0,
 ) -> Motor:
-    """Construct a Motor with hump + igniter transient forced off."""
+    """Construct a Motor with hump + igniter transient forced off.
+
+    Default ``erosion_model='constantScale'`` preserves the legacy per-motor
+    ``fit_erosion.py`` behaviour (only ``erosionCoeff`` matters).
+    """
     if prop_props is None:
         prop_props = propellant_from_designation(si["designation"], si.get("prop_info"))
 
@@ -51,18 +61,24 @@ def build_motor(
         grains.append(g)
     motor.grains = grains
     motor.propellant = Propellant(prop_props)
-    motor.nozzle.setProperties(
-        {
-            "throat": si["throat_m"],
-            "exit": si["exit_m"],
-            "efficiency": si.get("efficiency", 0.90),
-            "divAngle": si.get("div_half_deg", 15.0),
-            "convAngle": si.get("conv_half_deg", 60.0),
-            "throatLength": si["throat_length_m"],
-            "slagCoeff": 0.0,
-            "erosionCoeff": float(erosion_coeff),
-        }
-    )
+    model = erosion_model or "constantScale"
+    nozzle_props = {
+        "throat": si["throat_m"],
+        "exit": si["exit_m"],
+        "efficiency": si.get("efficiency", 0.90),
+        "divAngle": si.get("div_half_deg", 15.0),
+        "convAngle": si.get("conv_half_deg", 60.0),
+        "throatLength": si["throat_length_m"],
+        "slagCoeff": 0.0,
+        "erosionModel": model,
+        "erosionCoeff": float(erosion_coeff) if model == "constantScale" else 0.0,
+        "erosionScale": float(erosion_scale) if model != "constantScale" else 0.0,
+        "erosionOxidizerFraction": float(erosion_oxidizer_fraction),
+        "erosionOhFraction": float(erosion_oh_fraction),
+        "erosionNozzleDensity": float(erosion_nozzle_density),
+        "erosionThroatRadiusOfCurvature": float(erosion_throat_radius_of_curvature),
+    }
+    motor.nozzle.setProperties(nozzle_props)
     return motor
 
 
@@ -71,8 +87,25 @@ def run_sim(
     erosion_coeff: float = 0.0,
     prop_props: Optional[Dict] = None,
     timestep: Optional[float] = None,
+    erosion_model: str = "constantScale",
+    erosion_scale: float = 1.0,
+    erosion_oxidizer_fraction: float = 0.40,
+    erosion_oh_fraction: float = 0.02,
+    erosion_nozzle_density: float = 1900.0,
+    erosion_throat_radius_of_curvature: float = 0.0,
 ) -> Tuple[Any, Dict[str, Any]]:
-    motor = build_motor(si, prop_props=prop_props, erosion_coeff=erosion_coeff, timestep=timestep)
+    motor = build_motor(
+        si,
+        prop_props=prop_props,
+        erosion_coeff=erosion_coeff,
+        timestep=timestep,
+        erosion_model=erosion_model,
+        erosion_scale=erosion_scale,
+        erosion_oxidizer_fraction=erosion_oxidizer_fraction,
+        erosion_oh_fraction=erosion_oh_fraction,
+        erosion_nozzle_density=erosion_nozzle_density,
+        erosion_throat_radius_of_curvature=erosion_throat_radius_of_curvature,
+    )
     res = motor.runSimulation()
     if not res.success:
         errs = [a.description for a in res.getAlertsByLevel(SimAlertLevel.ERROR)]

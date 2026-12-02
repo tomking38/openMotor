@@ -11,6 +11,29 @@ Headless batch tool (does **not** go through `main.py`) that:
 
 Hump / igniter features in `motorlib/` stay intact for the GUI.
 
+## Global (shared-parameter) fit (`fit_erosion_global.py`)
+
+Use this when you want **one** erosion parameter for every motor (same phenolic
+nozzle material), instead of a separate optimum per designation:
+
+```bash
+python fit_erosion_global.py --smoke
+python fit_erosion_global.py --models constantScale,bartz,evansNonmetal
+python fit_erosion_global.py --motors L1520T,J570W,H220T
+```
+
+- `constantScale` → optimises a global `erosionCoeff` [m/(s·Pa)]
+- `geisler` / `bartz` / `evansNonmetal` / `evansMetal` → optimises a global `erosionScale`
+- Also refits **by nozzle family** (RCS PN prefix, e.g. `01770`) and **by
+  motor diameter**, written to `by_nozzle_family.csv` / `by_diameter_mm.csv`
+- Per-motor RMSE sheet with extra axes (throat, pressure, burn time, diameter,
+  expansion ratio, Δthroat) → `summary.png`
+- Cross-model table → `models_comparison.csv`
+
+Outputs default to `erosion_fit_global_results/`. Reuses `erosion_fit.simulate`,
+catalog, thrustcurve, and metrics helpers; does **not** change per-motor
+`fit_erosion.py` behaviour.
+
 ## Quick start
 
 From the repo root (deps installed, `PYTHONPATH=.` or editable install):

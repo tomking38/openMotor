@@ -1,0 +1,356 @@
+"""Global (shared-parameter) throat-erosion fitting across many motors.
+
+Unlike ``fit_erosion`` (one free ``erosionCoeff`` per motor), this module holds
+geometry + measured curves in memory and optimises a **single** free parameter
+shared by every motor — appropriate when nozzles share the same phenolic
+material family.
+
+Free parameter by model
+    constantScale  → erosionCoeff  [m/(s·Pa)]
+    geisler/bartz/evans* → erosionScale (dimensionless)
+
+Per-motor ``fit_erosion.py`` is unchanged; this path is additive.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from dataclasses import dataclass, field
+from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
+
+import numpy as np
+from scipy.optimize import minimize_scalar
+
+from .catalog import enrich_from_pdfs, geometry_complete, motor_to_si
+from .metrics import score
+from .propellants import propellant_from_designation, propellant_name
+from .simulate import run_sim
+from .thrustcurve import download_samples, measured_stats, search_motor
+
+PSI = 6894.757
+
+# Models the global fitter knows how to sweep
+EMPIRICAL_MODELS = ("geisler", "bartz", "evansNonmetal", "evansMetal")
+ALL_MODELS = ("constantScale",) + EMPIRICAL_MODELS
+
+
+@dataclass
+class MotorCase:
+    """One motor ready for repeated sims under different erosion parameters."""
+
+    designation: str
+    entry: Dict[str, Any]
+    si: Dict[str, Any]
+    prop: Dict[str, Any]
+    t_meas: np.ndarray
+    f_meas: np.ndarray
+    meas_stats: Dict[str, float]
+    nozzle_pn: str = ""
+    nozzle_family: str = "unknown"
+    diameter_mm: Optional[float] = None
+    curve_meta: Dict[str, Any] = field(default_factory=dict)
+
+
+def nozzle_family_from_pn(part_number: Optional[str]) -> str:
+    if not part_number:
+        return "unknown"
+    return str(part_number).split("-", 1)[0]
+
+
+def prepare_case(
+    entry: Dict[str, Any],
+    defaults: Dict[str, Any],
+    cache_dir: str,
+) -> MotorCase:
+    """Enrich geometry, fetch thrustcurve, build SI + propellant props."""
+    entry = enrich_from_pdfs(entry, cache_dir)
+    if not geometry_complete(entry):
+        raise ValueError(
+            "Incomplete geometry for {} (need grains + throat/exit/throat_length)".format(
+                entry.get("designation")
+            )
+        )
+    si = motor_to_si(entry, defaults)
+    prop = propellant_from_designation(entry["designation"], entry.get("prop_info"))
+    meta = search_motor(entry["designation"], defaults.get("manufacturer", "AeroTech"))
+    t_meas, f_meas, file_meta = download_samples(
+        meta["motorId"], prefer_source=defaults.get("curve_source", "mfr")
+    )
+    ms = measured_stats(t_meas, f_meas)
+    if meta.get("totImpulseNs"):
+        ms["impulse"] = float(meta["totImpulseNs"])
+    if meta.get("burnTimeS"):
+        ms["burn_time"] = float(meta["burnTimeS"])
+    if meta.get("maxThrustN"):
+        ms["peak"] = float(meta["maxThrustN"])
+    if meta.get("avgThrustN"):
+        ms["avg_thrust"] = float(meta["avgThrustN"])
+
+    pn = str((entry.get("nozzle") or {}).get("part_number") or "")
+    return MotorCase(
+        designation=entry["designation"],
+        entry=entry,
+        si=si,
+        prop=prop,
+        t_meas=np.asarray(t_meas, dtype=float),
+        f_meas=np.asarray(f_meas, dtype=float),
+        meas_stats=ms,
+        nozzle_pn=pn,
+        nozzle_family=nozzle_family_from_pn(pn),
+        diameter_mm=entry.get("diameter_mm"),
+        curve_meta={
+            "thrustcurve_motor_id": meta.get("motorId"),
+            "curve_format": file_meta.get("format"),
+            "curve_source": file_meta.get("source"),
+            "propellant": propellant_name(prop),
+        },
+    )
+
+
+def _param_kwargs(model: str, value: float) -> Dict[str, Any]:
+    model = model or "constantScale"
+    if model == "constantScale":
+        return {"erosion_model": model, "erosion_coeff": float(value), "erosion_scale": 0.0}
+    return {"erosion_model": model, "erosion_coeff": 0.0, "erosion_scale": float(value)}
+
+
+def param_name(model: str) -> str:
+    return "erosion_coeff" if model == "constantScale" else "erosion_scale"
+
+
+def default_bounds(model: str) -> Tuple[float, float]:
+    if model == "constantScale":
+        return (0.0, 5e-8)
+    # Empirical scales: 0 = no erosion, up to aggressive phenolic multipliers
+    return (0.0, 50.0)
+
+
+def evaluate_case(
+    case: MotorCase,
+    model: str,
+    value: float,
+    weights: Optional[Dict[str, float]] = None,
+    timestep: float = 0.001,
+) -> Dict[str, Any]:
+    series, stats = run_sim(
+        case.si,
+        prop_props=case.prop,
+        timestep=timestep,
+        **_param_kwargs(model, value),
+    )
+    metrics = score(
+        stats,
+        case.meas_stats,
+        case.t_meas,
+        case.f_meas,
+        series["t"],
+        series["f"],
+        weights=weights,
+    )
+    throat = float(case.si["throat_m"])
+    exit_d = float(case.si["exit_m"])
+    return {
+        "designation": case.designation,
+        "model": model,
+        param_name(model): float(value),
+        "erosion_coeff": float(value) if model == "constantScale" else 0.0,
+        "erosion_scale": float(value) if model != "constantScale" else 0.0,
+        "objective": metrics["objective"],
+        "rmse": metrics["rmse"],
+        "err_impulse": metrics["err_impulse"],
+        "err_burn_time": metrics["err_burn_time"],
+        "err_peak": metrics["err_peak"],
+        "meas_impulse": case.meas_stats["impulse"],
+        "meas_peak": case.meas_stats["peak"],
+        "meas_burn_time": case.meas_stats["burn_time"],
+        "sim_impulse": stats["impulse"],
+        "sim_peak": stats["peak"],
+        "burn_time_s": stats["burn_time"],
+        "avg_pressure_pa": stats["avg_pressure"],
+        "avg_pressure_psi": stats["avg_pressure"] / PSI,
+        "peak_pressure_pa": stats["peak_pressure"],
+        "peak_pressure_psi": stats["peak_pressure"] / PSI,
+        "final_d_throat_m": stats["final_d_throat"],
+        "final_d_throat_mm": stats["final_d_throat"] * 1e3,
+        "throat_m": throat,
+        "throat_mm": throat * 1e3,
+        "exit_m": exit_d,
+        "exit_mm": exit_d * 1e3,
+        "expansion_ratio": (exit_d / throat) ** 2 if throat > 0 else float("nan"),
+        "throat_length_m": float(case.si["throat_length_m"]),
+        "throat_length_mm": float(case.si["throat_length_m"]) * 1e3,
+        "grain_count": case.si["grain_count"],
+        "grain_core_m": case.si["grain_core_m"],
+        "grain_core_mm": float(case.si["grain_core_m"]) * 1e3,
+        "diameter_mm": case.diameter_mm,
+        "nozzle_pn": case.nozzle_pn,
+        "nozzle_family": case.nozzle_family,
+        "propellant": stats["propellant"],
+        "prop_info": case.entry.get("prop_info"),
+        "case": case.entry.get("case"),
+        **case.curve_meta,
+        "series": series,
+        "stats": stats,
+        "metrics": metrics,
+    }
+
+
+def evaluate_many(
+    cases: Iterable[MotorCase],
+    model: str,
+    value: float,
+    weights: Optional[Dict[str, float]] = None,
+    timestep: float = 0.001,
+) -> List[Dict[str, Any]]:
+    rows = []
+    for case in cases:
+        rows.append(evaluate_case(case, model, value, weights=weights, timestep=timestep))
+    return rows
+
+
+def aggregate_metrics(rows: List[Dict[str, Any]]) -> Dict[str, float]:
+    if not rows:
+        return {
+            "n": 0,
+            "mean_objective": float("inf"),
+            "mean_rmse": float("inf"),
+            "median_rmse": float("inf"),
+            "mean_err_impulse": float("inf"),
+            "mean_err_burn_time": float("inf"),
+            "mean_err_peak": float("inf"),
+            "rmse_p90": float("inf"),
+        }
+    obj = np.array([r["objective"] for r in rows], dtype=float)
+    rmse = np.array([r["rmse"] for r in rows], dtype=float)
+    return {
+        "n": len(rows),
+        "mean_objective": float(np.mean(obj)),
+        "median_objective": float(np.median(obj)),
+        "mean_rmse": float(np.mean(rmse)),
+        "median_rmse": float(np.median(rmse)),
+        "rmse_p90": float(np.percentile(rmse, 90)),
+        "mean_err_impulse": float(np.mean([r["err_impulse"] for r in rows])),
+        "mean_err_burn_time": float(np.mean([r["err_burn_time"] for r in rows])),
+        "mean_err_peak": float(np.mean([r["err_peak"] for r in rows])),
+    }
+
+
+def fit_global_parameter(
+    cases: List[MotorCase],
+    model: str = "constantScale",
+    bounds: Optional[Tuple[float, float]] = None,
+    weights: Optional[Dict[str, float]] = None,
+    timestep: float = 0.001,
+    maxiter: int = 25,
+    progress: Optional[Callable[[float, Dict[str, float]], None]] = None,
+) -> Dict[str, Any]:
+    """Optimise one shared parameter for ``model`` across ``cases``."""
+    if not cases:
+        raise ValueError("No motor cases to fit")
+    model = model or "constantScale"
+    if model not in ALL_MODELS:
+        raise ValueError("Unknown erosion model {!r}; choose from {}".format(model, ALL_MODELS))
+    bounds = bounds or default_bounds(model)
+    cache: Dict[float, Dict[str, Any]] = {}
+
+    def evaluate(value: float) -> Dict[str, Any]:
+        key = round(float(value), 12)
+        if key in cache:
+            return cache[key]
+        rows = evaluate_many(cases, model, key, weights=weights, timestep=timestep)
+        # Drop heavy series from aggregate payload but keep metrics
+        light_rows = []
+        for r in rows:
+            light = {k: v for k, v in r.items() if k not in ("series", "stats", "metrics")}
+            light_rows.append(light)
+        agg = aggregate_metrics(light_rows)
+        out = {
+            "value": key,
+            "param": param_name(model),
+            "model": model,
+            "aggregate": agg,
+            "rows": light_rows,
+            "mean_objective": agg["mean_objective"],
+        }
+        cache[key] = out
+        if progress is not None:
+            progress(key, agg)
+        return out
+
+    baseline = evaluate(0.0)
+
+    def objective(v: float) -> float:
+        return evaluate(float(v))["mean_objective"]
+
+    result = minimize_scalar(
+        objective,
+        bounds=bounds,
+        method="bounded",
+        options={"xatol": max(bounds[1] * 1e-3, 1e-14), "maxiter": maxiter},
+    )
+    best = evaluate(float(result.x))
+    best["baseline"] = {
+        "value": 0.0,
+        "aggregate": baseline["aggregate"],
+        "mean_objective": baseline["mean_objective"],
+    }
+    best["optimizer"] = {
+        "success": bool(result.success),
+        "message": str(result.message),
+        "nfev": int(getattr(result, "nfev", len(cache))),
+        "bounds": bounds,
+        "maxiter": maxiter,
+    }
+    return best
+
+
+def fit_by_group(
+    cases: List[MotorCase],
+    group_key: Callable[[MotorCase], str],
+    model: str = "constantScale",
+    bounds: Optional[Tuple[float, float]] = None,
+    weights: Optional[Dict[str, float]] = None,
+    timestep: float = 0.001,
+    min_group_size: int = 1,
+    maxiter: int = 25,
+) -> List[Dict[str, Any]]:
+    """Run an independent global fit inside each group (e.g. nozzle family)."""
+    groups: Dict[str, List[MotorCase]] = defaultdict(list)
+    for c in cases:
+        groups[str(group_key(c))].append(c)
+
+    out: List[Dict[str, Any]] = []
+    for name in sorted(groups.keys()):
+        subset = groups[name]
+        if len(subset) < min_group_size:
+            continue
+        fit = fit_global_parameter(
+            subset,
+            model=model,
+            bounds=bounds,
+            weights=weights,
+            timestep=timestep,
+            maxiter=maxiter,
+        )
+        agg = fit["aggregate"]
+        out.append(
+            {
+                "group": name,
+                "n_motors": agg["n"],
+                "model": model,
+                "param": fit["param"],
+                "value": fit["value"],
+                "erosion_coeff": fit["value"] if model == "constantScale" else 0.0,
+                "erosion_scale": fit["value"] if model != "constantScale" else 0.0,
+                "mean_objective": agg["mean_objective"],
+                "mean_rmse": agg["mean_rmse"],
+                "median_rmse": agg["median_rmse"],
+                "rmse_p90": agg["rmse_p90"],
+                "mean_err_impulse": agg["mean_err_impulse"],
+                "mean_err_burn_time": agg["mean_err_burn_time"],
+                "mean_err_peak": agg["mean_err_peak"],
+                "baseline_mean_objective": fit["baseline"]["mean_objective"],
+                "motors": ",".join(c.designation for c in subset),
+            }
+        )
+    return out
