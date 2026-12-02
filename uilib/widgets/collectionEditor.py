@@ -1,7 +1,7 @@
 from PyQt6.QtWidgets import QWidget, QFormLayout, QVBoxLayout, QHBoxLayout
-from PyQt6.QtWidgets import QLabel, QPushButton
+from PyQt6.QtWidgets import QLabel, QPushButton, QScrollArea
 from PyQt6.QtWidgets import QSpacerItem, QSizePolicy
-from PyQt6.QtCore import pyqtSignal
+from PyQt6.QtCore import pyqtSignal, Qt
 
 from .propertyEditor import PropertyEditor
 
@@ -19,16 +19,29 @@ class CollectionEditor(QWidget):
         self.propertyEditors = {}
         self.setLayout(QVBoxLayout())
         self.layout().setSpacing(0)
+        self.layout().setContentsMargins(0, 0, 0, 0)
+
+        # The form can grow past the dialog (CEA ingredients, motor config).
+        # Scroll the fields and keep Apply / Cancel pinned underneath.
+        self.scroll = QScrollArea()
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setFrameShape(QScrollArea.Shape.NoFrame)
+        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self._body = QWidget()
+        self.bodyLayout = QVBoxLayout(self._body)
+        self.bodyLayout.setSpacing(0)
+        self.bodyLayout.setContentsMargins(0, 0, 0, 0)
 
         self.form = QFormLayout()
-        self.layout().addLayout(self.form)
+        self.bodyLayout.addLayout(self.form)
 
         self.stats = QVBoxLayout()
-        self.layout().addLayout(self.stats)
-
+        self.bodyLayout.addLayout(self.stats)
 
         self.verticalSpacer = QSpacerItem(20, 40, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
-        self.layout().addItem(self.verticalSpacer)
+        self.bodyLayout.addItem(self.verticalSpacer)
+        self.scroll.setWidget(self._body)
+        self.layout().addWidget(self.scroll)
 
         self.buttons = buttons
         if self.buttons:

@@ -599,6 +599,8 @@ def _station(sol, index: int) -> Dict[str, float]:
         "tc": float(sol.T[index]),
         "gamma": gamma_s,
         "gammaFrozen": gamma_fr,
+        # Gas molecular weight in g/mol, identical to kg/kmol. openMotor's
+        # gasConstant is J/(kmol·K), so R/M stays in J/(kg·K).
         "molarMass": float(sol.MW[index]),
         "mixtureMolarMass": float(sol.M[index]),
         "xH2O": _fraction(mole, "H2O", index) / gas_moles,
@@ -630,9 +632,13 @@ def _solve_grid(normalized: Sequence[Mapping[str, Any]], pressures_pa: np.ndarra
     except Exception as exc:
         raise CeaError(f"CEA could not build this reactant set: {exc}") from exc
 
-    # Formation enthalpy is evaluated at 298.15 K, where every card is valid.
-    # Grain temperature enters as a solid sensible-heat offset c_p (T0 − 298.15).
-    # At T0 = 298.15 K the offset is zero and hc matches a direct 298.15 K call.
+    # cea 3.3.4 Mixture.calc_property(ENTHALPY) returns specific enthalpy in J/kg
+    # (AP/HTPB/Al 70/14/16 is about −1.75e6 J/kg). cea.R is J/(kmol·K), so
+    # h/R is the (kmol·K)/kg assignment the rocket solver expects.
+    # Solid sensible heat uses the same J/kg: c_p [J/(kg·K)] * ΔT [K].
+    # At T0 = 298.15 K the offset is zero. A +100 K soak then raises Tc by
+    # roughly c_p,solid / c_p,gas * 100 K, about 35 K for this cp (equilibrium
+    # gas cp is ~3.5 kJ/(kg·K), not the frozen ~2 kJ/(kg·K)).
     try:
         h_ref = float(reactants.calc_property(cea.ENTHALPY, weights, DEFAULT_T0))
     except Exception as exc:

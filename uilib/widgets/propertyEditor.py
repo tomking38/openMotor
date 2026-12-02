@@ -36,7 +36,11 @@ class PropertyEditor(QWidget):
             self.editor.setRange(convMin, convMax)
 
             self.editor.setDecimals(8) # Large number of decimals for now while I pick a better method
-            self.editor.setSingleStep(10 ** (int(math.log(convMax, 10) - 4)))
+            # °C / °F ranges can have a negative upper end. log() is only for a positive span.
+            if convMax > 0:
+                self.editor.setSingleStep(10 ** (int(math.log(convMax, 10) - 4)))
+            else:
+                self.editor.setSingleStep(0.1)
 
             self.editor.setValue(motorlib.units.convert(self.prop.getValue(), prop.unit, self.dispUnit))
             self.editor.valueChanged.connect(self.valueChanged.emit)

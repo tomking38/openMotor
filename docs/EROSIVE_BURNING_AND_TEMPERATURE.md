@@ -61,6 +61,8 @@ with \(\sigma_p = 0.002\,\mathrm{K}^{-1}\) (0.20 %/K) and \(T_\mathrm{ref} = 298
 
 While the switch is off, the burn-rate multiplier is not applied, so \(T_0\) does not move the simulation. At \(T_0 = T_\mathrm{ref}\) the factor is exactly 1.
 
+Preferences convert absolute temperatures with an offset (`°C = K − 273.15`, `°F = 1.8 K − 459.67`). The value saved in the motor file stays in kelvin. \(\sigma_p\) is a slope, not a temperature: `%/K` and `%/°C` are the same increment (factor 100), and `%/°F` uses \(100 \times 5/9\) because one degree Fahrenheit is \(5/9\) kelvin. Switching those display units and saving writes the original `1/K` number back.
+
 With CEA on, the same \(T_0\) replaces the recipe initial temperature for that run. The reactant enthalpy is always evaluated at 298.15 K, where the cards are defined, and the solid sensible heat is added in CEA's \(h/R\) units:
 
 \[

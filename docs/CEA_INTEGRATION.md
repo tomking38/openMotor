@@ -50,7 +50,7 @@ with \(\rho_i\) in g/cm³ and the result in kg/m³. It ignores voids and cure sh
 
 ### Initial temperature
 
-`initialTemperature` (default 298.15 K) is the reactant temperature. The formation enthalpy is evaluated at 298.15 K and a solid sensible-heat offset \(c_p(T_0-298.15)\) is added, with \(c_p = 1250\,\mathrm{J/(kg\cdot K)}\) unless the recipe sets `solidHeatCapacity`. At 298.15 K the offset is zero. While Enable Temperature Effects is on, the motor grain temperature replaces this value for that run. See `docs/EROSIVE_BURNING_AND_TEMPERATURE.md`.
+`initialTemperature` (default 298.15 K) is the reactant temperature. `cea` 3.3.4 returns mixture enthalpy in J/kg (about −1.75 MJ/kg for AP/HTPB/Al 70/14/16). That value, plus \(c_p(T_0-298.15)\) in the same J/kg, is divided by `cea.R` in J/(kmol·K). \(c_p\) defaults to 1250 J/(kg·K). At 298.15 K the offset is zero. A +100 K soak raises \(T_c\) by about 35 K, which is \(c_{p,\mathrm{solid}}/c_{p,\mathrm{eq}} \times 100\,\mathrm{K}\) and not a factor-of-1000 miss. Gas molar mass from CEA is g/mol, the same unit as the propellant tab `m` and as kg/kmol beside `gasConstant`. While Enable Temperature Effects is on, the motor grain temperature replaces this \(T_0\). See `docs/EROSIVE_BURNING_AND_TEMPERATURE.md`.
 
 ## Equilibrium, gas vs condensed, and c*
 

@@ -51,8 +51,8 @@ class PropellantEditor(CollectionEditor):
         self.fallbackNote.hide()
 
         self.layout().insertWidget(0, bar)
-        self.layout().insertWidget(1, self.ceaPanel)
-        self.layout().insertWidget(2, self.fallbackNote)
+        self.bodyLayout.insertWidget(0, self.ceaPanel)
+        self.bodyLayout.insertWidget(1, self.fallbackNote)
 
         self.piKLabel = QLabel("π_K = σ_p / (1 − n)")
         self.piKLabel.setObjectName("piKLabel")

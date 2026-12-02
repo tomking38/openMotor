@@ -64,7 +64,11 @@ unitTable = [
     ('m/(s*Pa^n)', 'in/(s*psi^n)', 39.37), # Ratio converts m/s to in/s. The pressure conversion must be done separately
     ('m/(s*Pa^n)', 'mm/(s*Pa^n)', 1000),
 
-    ('1/K', '%/K', 100)
+    # σ_p is a derivative with respect to absolute temperature, not an absolute temperature.
+    # 1 °C and 1 K are the same increment. 1 °F is 5/9 K, so %/°F = 100 * σ_K * (5/9).
+    ('1/K', '%/K', 100),
+    ('1/K', '%/°C', 100),
+    ('1/K', '%/°F', 100.0 * 5.0 / 9.0),
 ]
 
 # Affine conversions: dest = origin * scale + offset. Temperature cannot use a pure ratio.
