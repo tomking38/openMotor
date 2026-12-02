@@ -28,10 +28,17 @@ A formulation is a list of ingredients and weight percents. Percents are rescale
 | Key | What CEA actually uses |
 | --- | --- |
 | AP | `NH4CLO4(I)` |
+| AP (200 µm), AP (90 µm) | The same `NH4CLO4(I)` card and 1.95 g/cm³ density as AP. Particle size is a formulation tag. Weights that share a NASA library name are added together before the solve, so a bimodal blend is one `NH4CLO4(I)` reactant. |
 | HTPB | Custom cured HTPB/IPDI card, C7.075 H10.65 O0.223 N0.063, ΔHf = 2265 cal/mol at 298.15 K, density 0.92 g/cm³. This is the card that hits the textbook 70/14/16 point. |
 | PBAN | Surrogate repeat unit only. Not an assay. |
+| Erapol CC5/65 | Era Polymers PTMEG polyether-TDI elastomer, 100:100 A:B. Normalized 100 g/mol card C5.459 H10.104 O1.385 N0.149, ΔHf° = −293.0 kJ/mol (−2930 kJ/kg), density 1.10 g/cm³. |
+| DOA | Dioctyl adipate, C22H42O4, MW 370.57 g/mol, ΔHf° = −1357 kJ/mol, density 0.927 g/cm³. |
+| Castor oil | Triricinolein, C57H104O9, MW 933.45 g/mol, ΔHf° = −2569.0 kJ/mol, density 0.961 g/cm³. |
+| MDI | 4,4'-Methylene diphenyl diisocyanate, C15H10N2O2, MW 250.25 g/mol, ΔHf° = −101 kJ/mol, density 1.23 g/cm³. |
+| IPDI | Isophorone diisocyanate, C12H18N2O2, MW 222.28 g/mol, ΔHf° = −365 kJ/mol, density 1.062 g/cm³. |
 | AL, MG, FE2O3, TI | `AL(cr)`, `Mg(cr)`, `Fe2O3(cr)`, `Ti(a)` |
-| SRN, BAN | Custom `Sr(NO3)2` and `Ba(NO3)2` (barium's CEA symbol is `BA`) |
+| CuCr2O4 | Copper chromite catalyst, CU1 CR2 O4, MW 231.54 g/mol, ΔHf° = −1285 kJ/mol, density 5.40 g/cm³. CEA symbols are `CU` and `CR`. |
+| SRN, BAN | Custom `Sr(NO3)2` and `Ba(NO3)2`. CEA symbols are `SR` and `BA`. |
 | KNO3 | `KNO3(a)`. The NASA library does not contain `KNO3(I)`. |
 | SUCROSE, SORBITOL | Custom crystals. Sucrose ΔfH° = −2226.1 kJ/mol gives KNSU Tc ≈ 1720 K. Sorbitol uses −1353.7 kJ/mol, which puts 65/35 KNSB near 1600 K. |
 | AN, C, S | `NH4NO3(I)`, `C(gr)`, and crystalline sulfur as `S(a)` |
@@ -39,6 +46,10 @@ A formulation is a list of ingredients and weight percents. Percents are rescale
 Named presets: AP/HTPB/Al 70/14/16, KNO3/Sucrose 65/35, KNO3/Sorbitol 65/35, and nine **AeroTech SDS surrogates** (Blue Thunder, White Lightning, Mojave Green, Redline, Propellant X, Warp 9, Super Thunder, New Blue Thunder, Dark Matter). Those nine are not proprietary formulas. They are the same public SDS-class blends used to build `uploads/erosion_params_by_family.csv`, and the editor labels them as surrogates.
 
 A custom reactant needs a name, an elemental formula (`C=7.075 H=10.65` or `BA=1 N=2 O=6`), a heat of formation, and a density in g/cm³. Leave molecular weight at 0 to compute it from the formula. The enthalpy reference temperature on the card stays 298.15 K.
+
+Element symbols are uppercased before the card is built. NASA CEA stores copper as `CU` and chromium as `CR` (and likewise `SR`, `BA`, `AL`, `CL`). The chemical spellings `Cu` and `Cr` are not rejected: those atoms are left out of the element balance and the solve still returns a number. `Cu=1 Cr=2 O=4` is stored as `CU`, `CR`, and `O`. A 2% `CuCr2O4` addition in an AP/HTPB mix converges, with `Cr2O3` and copper chlorides among the products.
+
+`AP (200 µm)` and `AP (90 µm)` exist so a bimodal blend can be written down. They are not separate thermochemistry. openMotor adds every weight percent that maps to the same NASA library name, then sends one reactant. A mix of standard AP plus both grinds is still a single `NH4CLO4(I)` line.
 
 Theoretical density is the ideal mixture density
 
