@@ -1,3 +1,4 @@
+from .cea import *
 from .erosion_fit_nozzles import TestDrilledThroatLength as TestDrilledThroatLength
 from .geometry import *
 from .grains import *

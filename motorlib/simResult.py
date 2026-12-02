@@ -304,7 +304,8 @@ class SimulationResult:
         """Returns the motor's thrust coefficient for the average pressure during the burn and no throat diameter
         changes or performance losses."""
         chamberPres = self.getAveragePressure()
-        _, _, gamma, _, _ = self.motor.propellant.getCombustionProperties(chamberPres)
+        with self.motor._cea_scope():
+            _, _, gamma, _, _ = self.motor.propellant.getCombustionProperties(chamberPres)
         ambPressure = self.motor.config.getProperty("ambPressure")
         return self.motor.nozzle.getIdealThrustCoeff(chamberPres, ambPressure, gamma, 0)
 
@@ -312,7 +313,8 @@ class SimulationResult:
         """Returns the motor's thrust coefficient for the average pressure during the burn and no throat diameter
         changes, but including performance losses."""
         chamberPres = self.getAveragePressure()
-        _, _, gamma, _, _ = self.motor.propellant.getCombustionProperties(chamberPres)
+        with self.motor._cea_scope():
+            _, _, gamma, _, _ = self.motor.propellant.getCombustionProperties(chamberPres)
         ambPressure = self.motor.config.getProperty("ambPressure")
         return self.motor.nozzle.getAdjustedThrustCoeff(
             chamberPres, ambPressure, gamma, 0

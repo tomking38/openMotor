@@ -1,3 +1,6 @@
+# NASA CEA 3.x (Gordon & McBride). Needs Python >= 3.11. If it is not installed,
+# openMotor stays in the original manual propellant mode.
+cea>=3.3,<4; python_version >= "3.11"
 cycler==0.11.0
 cython == 3.0.11
 decorator==5.1.1

@@ -74,6 +74,10 @@ class MotorConfig(PropertyCollection):
         self.props["humpFactor"] = FloatProperty("Hump Factor (HF)", "", 0.5, 1.5)
         self.props["humpFactor"].setValue(1.0)  # default: no hump, even for older .ric files
         # <<< HUMP
+        # >>> NASA CEA (motor-wide override; the propellant has its own Use NASA CEA switch)
+        self.props["enableNasaCea"] = BooleanProperty("Enable NASA CEA")
+        self.props["enableNasaCea"].setValue(True)
+        # <<< NASA CEA
 
 
 class Motor:
@@ -139,23 +143,54 @@ class Motor:
         nozzleArea = self.nozzle.getThroatArea(dThroat)
         return burningSurfaceArea / nozzleArea
 
+    def _cea_scope(self):
+        """Apply this motor's Enable NASA CEA switch around thermochemistry calls."""
+        from .cea import cea_simulation_scope
+
+        disabled = False
+        switch = self.config.props.get("enableNasaCea")
+        if switch is not None:
+            value = switch.getValue()
+            if value is not None:
+                disabled = not bool(value)
+        return cea_simulation_scope(disabled)
+
+    def _record_cea_alert(self, simRes):
+        """Warn once when a propellant asked for CEA and the run had to use manual tabs."""
+        prop = self.propellant
+        if prop is None or not prop.ceaRequested():
+            return
+        from . import cea as cea_mod
+
+        if cea_mod.cea_globally_suppressed():
+            return
+        message = getattr(prop, "_cea_runtime_error", None)
+        if not message:
+            return
+        text = "NASA CEA was not applied; the manual propellant tabs were used. " + str(message)
+        if len(text) > 400:
+            text = text[:397] + "..."
+        simRes.addAlert(SimAlert(SimAlertLevel.WARNING, SimAlertType.VALUE, text, "Propellant"))
+
     def calcIdealPressure(self, regDepth, dThroat, kn=None):
         """Returns the steady-state pressure of the motor at a given reg. Kn is calculated automatically, but it can
         optionally be passed in to save time on motors where calculating surface area is expensive."""
-        if kn is None:
-            kn = self.calcKN(regDepth, dThroat)
-        return self.propellant.getPressureFromKn(kn)
+        with self._cea_scope():
+            if kn is None:
+                kn = self.calcKN(regDepth, dThroat)
+            return self.propellant.getPressureFromKn(kn)
 
     def calcForce(self, chamberPres, dThroat, exitPres=None):
         """Calculates the force of the motor at a given regression depth per grain. Calculates exit pressure by
         default, but can also use a value passed in."""
-        _, _, gamma, _, _ = self.propellant.getCombustionProperties(chamberPres)
-        ambPressure = self.config.getProperty("ambPressure")
-        thrustCoeff = self.nozzle.getAdjustedThrustCoeff(
-            chamberPres, ambPressure, gamma, dThroat, exitPres
-        )
-        thrust = thrustCoeff * self.nozzle.getThroatArea(dThroat) * chamberPres
-        return max(thrust, 0)
+        with self._cea_scope():
+            _, _, gamma, _, _ = self.propellant.getCombustionProperties(chamberPres)
+            ambPressure = self.config.getProperty("ambPressure")
+            thrustCoeff = self.nozzle.getAdjustedThrustCoeff(
+                chamberPres, ambPressure, gamma, dThroat, exitPres
+            )
+            thrust = thrustCoeff * self.nozzle.getThroatArea(dThroat) * chamberPres
+            return max(thrust, 0)
 
     def calcFreeVolume(self, regDepth):
         """Calculates the volume inside of the motor not occupied by proppellant for a set of regression depths."""
@@ -169,6 +204,10 @@ class Motor:
 
     def calcMachNumber(self, chamberPres, massFlux):
         """Calculates the mach number in the core of a grain for a given chamber pressure and mass flux."""
+        with self._cea_scope():
+            return self._calcMachNumber(chamberPres, massFlux)
+
+    def _calcMachNumber(self, chamberPres, massFlux):
         _, _, gamma, T, molarMass = self.propellant.getCombustionProperties(chamberPres)
 
         if (
@@ -210,6 +249,16 @@ class Motor:
         return max(M, 0)
 
     def runSimulation(self, callback=None) -> SimulationResult:
+        """Runs a simulation of the motor and returns a simRes instance with the results.
+
+        The motor's Enable NASA CEA switch is applied for the whole run, including
+        pressure, thrust, and throat erosion. With the switch off, or with a
+        propellant that is not a CEA propellant, the original manual path is used.
+        """
+        with self._cea_scope():
+            return self._runSimulation(callback)
+
+    def _runSimulation(self, callback=None) -> SimulationResult:
         """Runs a simulation of the motor and returns a simRes instance with the results. Constraints are checked,
         including the number of grains, if the motor has a propellant set, and if the grains have geometry errors. If
         all of these tests are passed, the motor's operation is simulated by calculating Kn, using this value to get
@@ -499,6 +548,7 @@ class Motor:
                     simRes.addAlert(err[0])
                     break
 
+        self._record_cea_alert(simRes)
         return simRes
 
     def getQuickResults(self):

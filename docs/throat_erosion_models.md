@@ -30,6 +30,11 @@ Bartz / Evans models use:
 - Throat wall radius of curvature (`erosionThroatRadiusOfCurvature`; `0` → auto \(1.5\,r_t\))
 - Nozzle material density (default 1900 kg/m³, G-90 graphite)
 - Propellant \(C^*\), \(\gamma\), \(T_c\), molar mass from the loaded propellant tab
+- With **Use NASA CEA** on (and the motor **Enable NASA CEA** box checked), those
+  values plus \(X_{\mathrm{H_2O}}\), \(Y_{\mathrm{H_2O}}\), \(Y_{\mathrm{OH}}\), \(\mu\), \(\mathrm{Pr}\),
+  and \(c_p\) come from the CEA pressure table instead. See `docs/CEA_INTEGRATION.md`.
+  Evans non-metal then uses the CEA mass fraction \(Y_{\mathrm{H_2O}}\). Manual mode
+  still passes `erosionOxidizerFraction` into that slot, exactly as before.
 
 ## Literature
 
