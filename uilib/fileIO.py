@@ -8,7 +8,7 @@ import platformdirs
 from .defaults import DEFAULT_PREFERENCES, DEFAULT_PROPELLANTS, KNSU_PROPS
 from .logger import logger
 
-appVersion = (0, 6, 2)
+appVersion = (0, 6, 3)
 appVersionStr = '.'.join(map(str, appVersion))
 
 class fileTypes(Enum):
@@ -177,7 +177,27 @@ def migrateMotor_0_2_0_to_0_3_0(data):
     data['nozzle']['throatLength'] = 0.35 * data['nozzle']['throat']
     return data
 
+def migrateMotor_0_6_2_to_0_6_3(data):
+    """Add selectable throat erosion model fields with safe defaults."""
+    noz = data.get('nozzle') or {}
+    noz.setdefault('erosionModel', 'constantScale')
+    noz.setdefault('erosionScale', 1.0)
+    noz.setdefault('erosionOxidizerFraction', 0.40)
+    noz.setdefault('erosionOhFraction', 0.02)
+    noz.setdefault('erosionNozzleDensity', 1900.0)
+    noz.setdefault('erosionThroatRadiusOfCurvature', 0.0)
+    data['nozzle'] = noz
+    return data
+
+
 migrations = {
+    (0, 6, 2): {
+        'to': (0, 6, 3),
+        fileTypes.PREFERENCES: passthrough,
+        fileTypes.PROPELLANTS: passthrough,
+        fileTypes.MOTOR: migrateMotor_0_6_2_to_0_6_3,
+        fileTypes.RECENT_FILES: passthrough
+    },
     (0, 6, 1): {
         'to': (0, 6, 2),
         fileTypes.PREFERENCES: passthrough,

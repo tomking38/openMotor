@@ -1,6 +1,7 @@
 import copy
 
 import motorlib
+import motorlib.erosion as erosion_models
 
 from ..tool import Tool
 
@@ -21,12 +22,13 @@ class NozzleCoeffTool(Tool):
         props['convergenceThreshold'].setValue(1)
         super().__init__(manager,
                          'Nozzle Erosion/Slag Coefficient',
-                         'Use this tool to back-calculate the throat erosion or '
-                         'slag buildup coefficient from a measured post-firing '
-                         'throat diameter. If the throat grew, the erosion '
-                         'coefficient will be set (and slag cleared). If the '
-                         'throat shrank, the slag buildup coefficient will be '
-                         'set (and erosion cleared).',
+                         'Use this tool to back-calculate throat erosion or slag '
+                         'from a measured post-firing throat diameter. '
+                         'Erosion fitting targets erosionCoeff when the nozzle '
+                         'uses constantScale, otherwise erosionScale for the '
+                         'selected empirical model. Slag still fits slagCoeff. '
+                         'Growing throats clear slag; shrinking throats clear '
+                         'the active erosion knobs.',
                          props,
                          True)
 
@@ -38,6 +40,24 @@ class NozzleCoeffTool(Tool):
         self._iteration = 0
         self._baseMotor = None  # original motor; receives the final coefficient
         self._convergenceThreshold = self.CONVERGENCE_THRESHOLD
+        self._fitScale = False  # True → fit erosionScale; False → erosionCoeff
+
+    def _uses_scale(self, motor):
+        model = motor.nozzle.getProperty('erosionModel')
+        return model != erosion_models.MODEL_CONSTANT
+
+    def _apply_erosion_knob(self, motor, value):
+        if self._fitScale:
+            motor.nozzle.props['erosionScale'].setValue(max(0.0, value))
+            motor.nozzle.props['erosionCoeff'].setValue(0)
+        else:
+            motor.nozzle.props['erosionCoeff'].setValue(max(0.0, value))
+            motor.nozzle.props['erosionScale'].setValue(0)
+        motor.nozzle.props['slagCoeff'].setValue(0)
+
+    def _clear_erosion_knobs(self, motor):
+        motor.nozzle.props['erosionCoeff'].setValue(0)
+        motor.nozzle.props['erosionScale'].setValue(0)
 
     # ------------------------------------------------------------------
     # Called by the base class after the initial (baseline) simulation
@@ -54,18 +74,34 @@ class NozzleCoeffTool(Tool):
             return
 
         if dThroat == 0:
-            motor.nozzle.props['erosionCoeff'].setValue(0)
+            self._clear_erosion_knobs(motor)
             motor.nozzle.props['slagCoeff'].setValue(0)
             self.manager.updateMotor(motor)
             return
 
         isErosion = dThroat > 0
+        self._fitScale = self._uses_scale(motor)
 
         # Initial coefficient estimate from the unperturbed pressure history.
-        # Erosion:  dThroat =  2 * erosionCoeff * P_avg * burnTime
-        # Slag:     dThroat = -2 * slagCoeff    * (1/P_avg) * burnTime
+        # constantScale erosion:  dThroat =  2 * erosionCoeff * P_avg * burnTime
+        # empirical erosion:      seed erosionScale from sim with scale=1
+        # Slag:                   dThroat = -2 * slagCoeff * (1/P_avg) * burnTime
         if isErosion:
-            coeff = dThroat / (2 * avgPressure * burnTime)
+            if self._fitScale:
+                # Probe scale=1 under the selected empirical model
+                probe = copy.deepcopy(motor)
+                probe.nozzle.props['erosionScale'].setValue(1.0)
+                probe.nozzle.props['erosionCoeff'].setValue(0)
+                probe.nozzle.props['slagCoeff'].setValue(0)
+                probe_sim = probe.runSimulation()
+                probe_d = probe_sim.channels['dThroat'].getLast() if probe_sim.success else 0.0
+                if probe_d <= 0:
+                    # Model produced no growth — fall back to a unit scale seed
+                    coeff = 1.0
+                else:
+                    coeff = dThroat / probe_d
+            else:
+                coeff = dThroat / (2 * avgPressure * burnTime)
         else:
             coeff = (-dThroat) * avgPressure / (2 * burnTime)
 
@@ -100,11 +136,10 @@ class NozzleCoeffTool(Tool):
         """Run the motor with the current coefficient estimate."""
         iterMotor = copy.deepcopy(self._baseMotor)
         if self._isErosion:
-            iterMotor.nozzle.props['erosionCoeff'].setValue(self._currentCoeff)
-            iterMotor.nozzle.props['slagCoeff'].setValue(0)
+            self._apply_erosion_knob(iterMotor, self._currentCoeff)
         else:
             iterMotor.nozzle.props['slagCoeff'].setValue(self._currentCoeff)
-            iterMotor.nozzle.props['erosionCoeff'].setValue(0)
+            self._clear_erosion_knobs(iterMotor)
 
         # Run in the background (show=False so the main result view is not updated)
         self.manager.simulationManager.runSimulation(iterMotor, False)
@@ -130,11 +165,10 @@ class NozzleCoeffTool(Tool):
             self._iterating = False
             motor = self._baseMotor
             if self._isErosion:
-                motor.nozzle.props['erosionCoeff'].setValue(self._currentCoeff)
-                motor.nozzle.props['slagCoeff'].setValue(0)
+                self._apply_erosion_knob(motor, self._currentCoeff)
             else:
                 motor.nozzle.props['slagCoeff'].setValue(self._currentCoeff)
-                motor.nozzle.props['erosionCoeff'].setValue(0)
+                self._clear_erosion_knobs(motor)
             self.manager.updateMotor(motor)
         else:
             # Scale coefficient proportionally and iterate

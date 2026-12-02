@@ -427,7 +427,10 @@ class Motor:
                 slagRate = 0
             else:
                 slagRate = (1 / pressure) * self.nozzle.getProperty("slagCoeff")
-            erosionRate = pressure * self.nozzle.getProperty("erosionCoeff")
+            # Radial recession from the selected erosion model (legacy or empirical)
+            erosionRate = self.nozzle.calcThroatRadiusErosionRate(
+                pressure, propellant=self.propellant, dThroat=dThroat
+            )
             change = dTime * ((-2 * slagRate) + (2 * erosionRate))
             simRes.channels["dThroat"].addData(dThroat + change)
 

@@ -3,8 +3,9 @@ import math
 
 from scipy.optimize import fsolve
 
-from .properties import FloatProperty, PropertyCollection
+from .properties import FloatProperty, EnumProperty, PropertyCollection
 from . import geometry
+from . import erosion as erosion_models
 from .simResult import SimAlert, SimAlertLevel, SimAlertType
 from .constants import maximumRefDiameter, maximumRefLength
 
@@ -23,7 +24,34 @@ class Nozzle(PropertyCollection):
         self.props['convAngle'] = FloatProperty('Convergence Half Angle', 'deg', 0, 90)
         self.props['throatLength'] = FloatProperty('Throat Length', 'm', 0, maximumRefLength / 10)
         self.props['slagCoeff'] = FloatProperty('Slag Buildup Coefficient', '(m*Pa)/s', 0, 1e6)
-        self.props['erosionCoeff'] = FloatProperty('Throat Erosion Coefficient', 'm/(s*Pa)', 0, 1e6)
+        # Throat erosion: selectable semi-empirical models (see motorlib.erosion)
+        self.props['erosionModel'] = EnumProperty(
+            'Throat Erosion Model',
+            list(erosion_models.EROSION_MODELS),
+        )
+        self.props['erosionCoeff'] = FloatProperty(
+            'Erosion Coeff (constantScale only)', 'm/(s*Pa)', 0, 1e6
+        )
+        self.props['erosionScale'] = FloatProperty(
+            'Erosion Scale (empirical models)', '', 0, 100
+        )
+        self.props['erosionOxidizerFraction'] = FloatProperty(
+            'Effective Oxidizer Fraction (X_H2O / Y_ox)', '', 0, 1
+        )
+        self.props['erosionOhFraction'] = FloatProperty(
+            'OH Mass Fraction (Evans non-metal)', '', 0, 1
+        )
+        self.props['erosionNozzleDensity'] = FloatProperty(
+            'Nozzle Material Density', 'kg/m^3', 1, 10000
+        )
+        self.props['erosionThroatRadiusOfCurvature'] = FloatProperty(
+            'Throat Wall Radius of Curvature (0=auto)', 'm', 0, maximumRefDiameter
+        )
+        # Sensible empirical defaults (legacy coeff stays 0 → no erosion until set)
+        self.props['erosionScale'].setValue(1.0)
+        self.props['erosionOxidizerFraction'].setValue(0.40)
+        self.props['erosionOhFraction'].setValue(0.02)
+        self.props['erosionNozzleDensity'].setValue(1900.0)
 
     def getDetailsString(self, lengthUnit='m'):
         """Returns a human-readable string containing some details about the nozzle."""
@@ -113,3 +141,35 @@ class Nozzle(PropertyCollection):
             aText = 'Efficiency must not be 0'
             errors.append(SimAlert(SimAlertLevel.ERROR, SimAlertType.CONSTRAINT, aText, 'Nozzle'))
         return errors
+
+    def calcThroatRadiusErosionRate(self, pressure, propellant=None, dThroat=0):
+        """Radial throat recession rate [m/s] using the selected erosion model.
+
+        ``dThroat`` is the current diameter increase so the instantaneous throat
+        diameter (geometry + erosion/slag) is used by geometry-aware models.
+        ``propellant`` supplies C*, γ, T, and molar mass when available.
+        """
+        throat_d = self.props['throat'].getValue() + dThroat
+        model = self.getProperty('erosionModel')
+        gamma, temp_k, molar_mass_g, cstar = 1.25, 2800.0, 25.0, 1500.0
+        if propellant is not None and pressure > 0:
+            try:
+                _, _, gamma, temp_k, molar_mass_g = propellant.getCombustionProperties(pressure)
+                cstar = propellant.getCStar(pressure)
+            except Exception:
+                pass
+        return erosion_models.calc_radial_erosion_rate(
+            model,
+            pressure,
+            throat_d=throat_d,
+            erosion_coeff=self.getProperty('erosionCoeff'),
+            erosion_scale=self.getProperty('erosionScale'),
+            oxidizer_fraction=self.getProperty('erosionOxidizerFraction'),
+            oh_fraction=self.getProperty('erosionOhFraction'),
+            nozzle_density=self.getProperty('erosionNozzleDensity'),
+            throat_radius_of_curvature=self.getProperty('erosionThroatRadiusOfCurvature'),
+            gamma=gamma,
+            temp_k=temp_k,
+            molar_mass_g=molar_mass_g,
+            cstar=cstar,
+        )
