@@ -39,7 +39,7 @@ catalog, thrustcurve, and metrics helpers; does **not** change per-motor
 From the repo root (deps installed, `PYTHONPATH=.` or editable install):
 
 ```bash
-python fit_erosion.py                 # all enabled motors (~59)
+python fit_erosion.py                 # all enabled motors (37)
 python fit_erosion.py --smoke         # only test_set pair
 python fit_erosion.py --motors J570W,H220T
 ```
@@ -48,21 +48,30 @@ Outputs land in `erosion_fit_results/` (gitignored). Drawing downloads cache in 
 
 ## Motor catalog geometry
 
-`motors.yaml` lists **~200 AeroTech reload designations** from thrustcurve.org (18–98 mm). Geometry is filled from AeroTech/RCS assembly drawings (Wayback mirrors of the customersite library) via:
+`motors.yaml` lists **144 AeroTech reload designations** (37 enabled). Medusa / multi-throat nozzles and below-G motors are omitted, and reloads whose erosion-fit thrust overlay was poor stay `enabled: false`. Geometry is filled from AeroTech/RCS assembly drawings and the 21 RCS **Single-Throat Nozzles** detail drawings:
 
 ```bash
 python -m erosion_fit.build_geometry
 ```
 
-That parser extracts grain OD/length/core and drilled throat diameters from the BOM text, infers grain count from liner length, snaps missing cores from thrustcurve.org propellant mass + built-in density, then fully defines the nozzle from the RCS **Single-Throat Nozzles** detail drawings (cached under `erosion_fit_cache/nozzles/`):
+That parser extracts grain OD/length/core and drilled throat diameters from the BOM text, infers grain count from liner length, snaps missing cores from thrustcurve.org propellant mass + built-in density, then fully defines the nozzle from the verified drawing table in `nozzles.py`:
 
-- exit diameter, divergent/convergent half-angles, molded blank throat `D0` and land `L0`
-- drilled cylindrical throat length via
-  `L = max(0, L0 − (D−D0)/2 · (1/tan α_div + 1/tan α_conv))`
+- exit diameter, divergent/convergent half-angles, molded blank throat `D0`, land `L0`, and inlet fillet radius `R` when the drawing has one
+- drilled cylindrical throat length. Opening the throat cuts the cone (and the inlet fillet) back, so the land **lengthens**:
 
-Motors become `enabled: true` only when grains + throat + exit + throat length are complete and not flagged `likely_medusa`.
+  `Δr = (D − D0) / 2`, and `L = L0` when `D ≤ D0`
 
-Remaining `enabled: false` entries are usually missing a public assembly PDF, list an undrilled nozzle (no throat on the sheet), or use a Medusa multi-throat blank (`01750-*`).
+  `ΔL_div = Δr / tan(α_div)`
+
+  with inlet radius `R`: `Δr_tan = R (1 − cos α_conv)`; if `Δr ≤ Δr_tan` then `ΔL_conv = sqrt(R² − (R − Δr)²)`, otherwise `ΔL_conv = R sin(α_conv) + (Δr − Δr_tan) / tan(α_conv)`
+
+  sharp inlet (no `R`): `ΔL_conv = Δr / tan(α_conv)`
+
+  `L = L0 + ΔL_div + ΔL_conv`
+
+Drawings that do not dimension the land (`01000`, `01050`, `01800`, `ISP12-500`, `ISP28-601901`) leave `throat_length_in` unset.
+
+Motors are `enabled: true` only when grains + throat + exit + throat length are complete enough to simulate.
 
 To enable more by hand: fill `grains.*` and `nozzle.throat_in` / `exit_in` / `throat_length_in` (inches), or add an `assembly_pdf_url` / nozzle PDF and re-run `build_geometry`.
 

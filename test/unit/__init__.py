@@ -1,5 +1,6 @@
+from .erosion_fit_nozzles import TestDrilledThroatLength as TestDrilledThroatLength
 from .geometry import *
+from .grains import *
 from .motor import *
 from .nozzle import *
 from .propellant import *
-from .grains import *

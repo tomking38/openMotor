@@ -19,26 +19,34 @@ INCH = 0.0254
 # Common RCS store CDN path used by AeroTech assembly drawings.
 _CDN = "https://d11fdyfhxcs9cr.cloudfront.net/templates/170652/myimages"
 
-# Typical single-throat exit diameters (inches) by nozzle PN family (blank base).
+# Fallback exit diameters (inches) by nozzle PN family. Verified RCS detail
+# drawings are applied first in exit_for_nozzle(); this table matches those
+# exits and keeps a few undrawn families (Medusa 01750, 01700, 03000).
+# 01800 is the KLMN detail (0.900). The enlarged 2.737 exit is drawing 01880,
+# and the molded 1.750 exit is drawing 018003.
 _EXIT_BY_PN_FAMILY: Dict[str, float] = {
     "01000": 0.188,
     "01050": 0.272,
     "01100": 0.190,
-    "01250": 0.313,
-    "01300": 0.313,
-    "01350": 0.375,
-    "01400": 0.438,
+    "01150": 0.250,
+    "01250": 0.190,
+    "01300": 0.250,
+    "01350": 0.313,
+    "01400": 0.250,
     "01450": 0.313,  # G45/F60 detail drawing
-    "01500": 0.438,  # F60/G80 class (catalog)
+    "01500": 0.438,  # F60/G80 detail drawing
     "01550": 0.688,  # L2 NEW STYLE detail drawing
+    "01600": 0.289,
     "01650": 0.812,  # 54 mm hybrid detail
     "01670": 1.250,  # 54 mm HP detail
     "01700": 1.250,
-    "01750": 1.500,  # Medusa blanks — verify
+    "01750": 1.500,  # Medusa blanks — not a single-throat drawing
     "01770": 1.875,  # 75 mm HP detail
     "01780": 1.250,  # 75 mm HP small detail
-    "01800": 2.737,  # 98 mm full-size catalog blank
+    "01800": 0.900,
+    "018003": 1.750,
     "01850": 2.737,
+    "01880": 2.737,
     "03000": 0.812,
     "03035": 1.875,  # alias of 01770
     "03040": 2.737,
@@ -263,7 +271,13 @@ def infer_core_from_mass(
 
 def exit_for_nozzle(pn: Optional[str], diameter_mm: Optional[int] = None) -> Optional[float]:
     if pn:
-        family = pn.split("-")[0]
+        # Local import: nozzles loads this module for PDF text helpers.
+        from .nozzles import verified_blank
+
+        blank = verified_blank(pn)
+        if blank is not None and blank.exit_in is not None:
+            return float(blank.exit_in)
+        family = pn.split("-")[0].split("(")[0]
         if family in _EXIT_BY_PN_FAMILY:
             return _EXIT_BY_PN_FAMILY[family]
     if diameter_mm is not None:
