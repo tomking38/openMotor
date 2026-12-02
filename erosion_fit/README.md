@@ -48,3 +48,17 @@ To enable more by hand: fill `grains.*` and `nozzle.throat_in` / `exit_in` / `th
 - Default IB timestep for fitting is **1 ms** (`--timestep`) for speed; GUI default is 0.1 ms
 - `erosionCoeff` units are openMotor’s `m/(s·Pa)`
 - Objective weights: `--weights rmse=1,impulse=0.5,burn_time=0.5,peak=0.25`
+
+## Filter summary plots without re-fitting
+
+After a batch run, drop A–F motors (or any list) and rebuild `summary.png` from the saved CSV/JSON:
+
+```bash
+python -m erosion_fit.replot_summary --min-class G
+```
+
+That overwrites `summary.csv` / `summary.json` / `summary.png` and keeps a one-time `*.all_bak` backup. To write siblings instead:
+
+```bash
+python -m erosion_fit.replot_summary --min-class G --suffix Gplus
+```
