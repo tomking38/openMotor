@@ -74,6 +74,28 @@ class MotorConfig(PropertyCollection):
         self.props["humpFactor"] = FloatProperty("Hump Factor (HF)", "", 0.5, 1.5)
         self.props["humpFactor"].setValue(1.0)  # default: no hump, even for older .ric files
         # <<< HUMP
+        # >>> NASA CEA (motor-wide override; the propellant has its own Use NASA CEA switch)
+        self.props["enableNasaCea"] = BooleanProperty("Enable NASA CEA")
+        self.props["enableNasaCea"].setValue(True)
+        # <<< NASA CEA
+        # >>> EROSIVE BURNING (off reproduces the original a·P^n step)
+        from .erosiveBurning import DEFAULT_BETA, DEFAULT_SOLID_CP, DEFAULT_SURFACE_TEMPERATURE, MODELS
+        self.props["erosiveModel"] = EnumProperty("Erosive Burning", list(MODELS))
+        self.props["erosiveScale"] = FloatProperty("Erosive Scale", "", 0, 5)
+        self.props["erosiveScale"].setValue(1.0)
+        self.props["erosiveBeta"] = FloatProperty("Lenoir β", "", 0, 200)
+        self.props["erosiveBeta"].setValue(DEFAULT_BETA)
+        self.props["erosiveSurfaceTemperature"] = FloatProperty("Lenoir Surface Temperature", "K", 400, 1500)
+        self.props["erosiveSurfaceTemperature"].setValue(DEFAULT_SURFACE_TEMPERATURE)
+        self.props["erosiveSolidHeat"] = FloatProperty("Lenoir Solid Heat Capacity", "J/(kg*K)", 100, 5000)
+        self.props["erosiveSolidHeat"].setValue(DEFAULT_SOLID_CP)
+        self.props["erosiveAlpha"] = FloatProperty("Lenoir α (0 = from heat transfer)", "", 0, 0.01)
+        # >>> TEMPERATURE EFFECTS (off leaves burn rate and CEA T0 unchanged)
+        self.props["enableTemperatureEffects"] = BooleanProperty("Enable Temperature Effects")
+        self.props["enableTemperatureEffects"].setValue(False)
+        self.props["grainTemperature"] = FloatProperty("Initial Grain Temperature", "K", 200, 400)
+        self.props["grainTemperature"].setValue(298.15)
+        # <<< TEMPERATURE EFFECTS
 
 
 class Motor:
@@ -139,23 +161,67 @@ class Motor:
         nozzleArea = self.nozzle.getThroatArea(dThroat)
         return burningSurfaceArea / nozzleArea
 
+    def _cea_scope(self):
+        """Apply this motor's Enable NASA CEA switch around thermochemistry calls."""
+        from .cea import cea_simulation_scope
+
+        disabled = False
+        switch = self.config.props.get("enableNasaCea")
+        if switch is not None:
+            value = switch.getValue()
+            if value is not None:
+                disabled = not bool(value)
+        return cea_simulation_scope(disabled)
+
+    def _record_cea_alert(self, simRes):
+        """Warn once when a propellant asked for CEA and the run had to use manual tabs."""
+        prop = self.propellant
+        if prop is None or not prop.ceaRequested():
+            return
+        from . import cea as cea_mod
+
+        if cea_mod.cea_globally_suppressed():
+            return
+        message = getattr(prop, "_cea_runtime_error", None)
+        if not message:
+            return
+        text = "NASA CEA was not applied; the manual propellant tabs were used. " + str(message)
+        if len(text) > 400:
+            text = text[:397] + "..."
+        simRes.addAlert(SimAlert(SimAlertLevel.WARNING, SimAlertType.VALUE, text, "Propellant"))
+
     def calcIdealPressure(self, regDepth, dThroat, kn=None):
         """Returns the steady-state pressure of the motor at a given reg. Kn is calculated automatically, but it can
         optionally be passed in to save time on motors where calculating surface area is expensive."""
-        if kn is None:
-            kn = self.calcKN(regDepth, dThroat)
-        return self.propellant.getPressureFromKn(kn)
+        from .temperatureEffects import temperature_scope
+        with self._cea_scope():
+            with temperature_scope(self):
+                if kn is None:
+                    kn = self.calcKN(regDepth, dThroat)
+                baseline = self.propellant.getPressureFromKn(kn)
+                from .erosiveBurning import equilibrium_pressure, model_is_active
+                model = self.config.props.get("erosiveModel")
+                selected = model.getValue() if model is not None else None
+                if not model_is_active(selected):
+                    return baseline
+                adjusted = equilibrium_pressure(
+                    self, regDepth, self.nozzle.getThroatArea(dThroat), kn, baseline
+                )
+                if adjusted is None:
+                    return baseline
+                return adjusted
 
     def calcForce(self, chamberPres, dThroat, exitPres=None):
         """Calculates the force of the motor at a given regression depth per grain. Calculates exit pressure by
         default, but can also use a value passed in."""
-        _, _, gamma, _, _ = self.propellant.getCombustionProperties(chamberPres)
-        ambPressure = self.config.getProperty("ambPressure")
-        thrustCoeff = self.nozzle.getAdjustedThrustCoeff(
-            chamberPres, ambPressure, gamma, dThroat, exitPres
-        )
-        thrust = thrustCoeff * self.nozzle.getThroatArea(dThroat) * chamberPres
-        return max(thrust, 0)
+        with self._cea_scope():
+            _, _, gamma, _, _ = self.propellant.getCombustionProperties(chamberPres)
+            ambPressure = self.config.getProperty("ambPressure")
+            thrustCoeff = self.nozzle.getAdjustedThrustCoeff(
+                chamberPres, ambPressure, gamma, dThroat, exitPres
+            )
+            thrust = thrustCoeff * self.nozzle.getThroatArea(dThroat) * chamberPres
+            return max(thrust, 0)
 
     def calcFreeVolume(self, regDepth):
         """Calculates the volume inside of the motor not occupied by proppellant for a set of regression depths."""
@@ -169,6 +235,10 @@ class Motor:
 
     def calcMachNumber(self, chamberPres, massFlux):
         """Calculates the mach number in the core of a grain for a given chamber pressure and mass flux."""
+        with self._cea_scope():
+            return self._calcMachNumber(chamberPres, massFlux)
+
+    def _calcMachNumber(self, chamberPres, massFlux):
         _, _, gamma, T, molarMass = self.propellant.getCombustionProperties(chamberPres)
 
         if (
@@ -210,6 +280,18 @@ class Motor:
         return max(M, 0)
 
     def runSimulation(self, callback=None) -> SimulationResult:
+        """Runs a simulation of the motor and returns a simRes instance with the results.
+
+        The motor's Enable NASA CEA switch is applied for the whole run, including
+        pressure, thrust, and throat erosion. With the switch off, or with a
+        propellant that is not a CEA propellant, the original manual path is used.
+        """
+        from .temperatureEffects import temperature_scope
+        with self._cea_scope():
+            with temperature_scope(self):
+                return self._runSimulation(callback)
+
+    def _runSimulation(self, callback=None) -> SimulationResult:
         """Runs a simulation of the motor and returns a simRes instance with the results. Constraints are checked,
         including the number of grains, if the motor has a propellant set, and if the grains have geometry errors. If
         all of these tests are passed, the motor's operation is simulated by calculating Kn, using this value to get
@@ -307,6 +389,7 @@ class Motor:
         simRes.channels["exitPressure"].addData(0)
         simRes.channels["dThroat"].addData(0)
         simRes.channels["machNumber"].addData([0 for grain in self.grains])
+        simRes.channels["erosiveRatio"].addData([1.0 for grain in self.grains])
 
         # Check port/throat ratio and add a warning if it is not large enough
         aftPort = self.grains[-1].getPortArea(0)
@@ -331,6 +414,9 @@ class Motor:
                 )
 
         # Perform timesteps
+        from .erosiveBurning import grain_augmentation, model_is_active
+        erosive_model = self.config.props.get("erosiveModel")
+        erosive_on = model_is_active(erosive_model.getValue() if erosive_model is not None else None)
         # >>> IGNITER TRANSIENT (thrust starts at zero, so keep going while it is still rising)
         while simRes.shouldContinueSim(burnoutThrustThres) or (
             transient
@@ -344,6 +430,7 @@ class Motor:
             perGrainMassFlow = [0 for grain in self.grains]
             perGrainMassFlux = [0 for grain in self.grains]
             perGrainWeb = [0 for grain in self.grains]
+            perGrainErosive = [1.0 for grain in self.grains]
             for gid, grain in enumerate(self.grains):
                 if grain.getWebLeft(perGrainReg[gid]) > burnoutWebThres:
                     # Calculate regression at the current pressure
@@ -353,6 +440,14 @@ class Motor:
                     # >>> HUMP (burn rate multiplier for this grain's web position)
                     reg *= hump.burnRateMultiplier(self, grain, perGrainReg[gid])
                     # <<< HUMP
+                    if erosive_on and dTime > 0:
+                        augmented = grain_augmentation(
+                            self, gid, perGrainReg, massFlow, dTime, reg / dTime,
+                            simRes.channels["pressure"].getLast(),
+                        )
+                        if augmented is not None:
+                            reg = dTime * augmented[0]
+                            perGrainErosive[gid] = augmented[1]
                     # Find the mass flux through the grain based on the mass flow fed into from grains above it
                     perGrainMassFlux[gid] = grain.getPeakMassFlux(
                         massFlow, dTime, perGrainReg[gid], reg, density
@@ -378,6 +473,7 @@ class Motor:
             simRes.channels["mass"].addData(perGrainMass)
             simRes.channels["massFlow"].addData(perGrainMassFlow)
             simRes.channels["massFlux"].addData(perGrainMassFlux)
+            simRes.channels["erosiveRatio"].addData(perGrainErosive)
 
             # Calculate KN
             dThroat = simRes.channels["dThroat"].getLast()
@@ -499,6 +595,7 @@ class Motor:
                     simRes.addAlert(err[0])
                     break
 
+        self._record_cea_alert(simRes)
         return simRes
 
     def getQuickResults(self):

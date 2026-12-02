@@ -152,24 +152,47 @@ class Nozzle(PropertyCollection):
         throat_d = self.props['throat'].getValue() + dThroat
         model = self.getProperty('erosionModel')
         gamma, temp_k, molar_mass_g, cstar = 1.25, 2800.0, 25.0, 1500.0
+        oxidizer = self.getProperty('erosionOxidizerFraction')
+        oh_fraction = self.getProperty('erosionOhFraction')
+        cea_transport = {}
         if propellant is not None and pressure > 0:
             try:
                 _, _, gamma, temp_k, molar_mass_g = propellant.getCombustionProperties(pressure)
                 cstar = propellant.getCStar(pressure)
             except Exception:
                 pass
+            # CEA chemistry is optional. With it off, the call below matches the
+            # historical arguments exactly (no mu / Pr / cp / Y_H2O overrides).
+            if getattr(propellant, 'ceaIsActive', None) and propellant.ceaIsActive():
+                try:
+                    chem = propellant.getCeaErosionState(pressure)
+                    gamma = chem['gamma']
+                    temp_k = chem['tc']
+                    molar_mass_g = chem['molarMass']
+                    cstar = chem['cstar']
+                    oxidizer = chem['xH2O']
+                    oh_fraction = chem['yOH']
+                    cea_transport = {
+                        'water_mass_fraction': chem['yH2O'],
+                        'mu': chem['mu'],
+                        'pr': chem['pr'],
+                        'cp': chem['cp'],
+                    }
+                except Exception:
+                    cea_transport = {}
         return erosion_models.calc_radial_erosion_rate(
             model,
             pressure,
             throat_d=throat_d,
             erosion_coeff=self.getProperty('erosionCoeff'),
             erosion_scale=self.getProperty('erosionScale'),
-            oxidizer_fraction=self.getProperty('erosionOxidizerFraction'),
-            oh_fraction=self.getProperty('erosionOhFraction'),
+            oxidizer_fraction=oxidizer,
+            oh_fraction=oh_fraction,
             nozzle_density=self.getProperty('erosionNozzleDensity'),
             throat_radius_of_curvature=self.getProperty('erosionThroatRadiusOfCurvature'),
             gamma=gamma,
             temp_k=temp_k,
             molar_mass_g=molar_mass_g,
             cstar=cstar,
+            **cea_transport,
         )

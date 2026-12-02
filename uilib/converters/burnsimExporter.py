@@ -100,7 +100,9 @@ class BurnSimExporter(Exporter):
                 outProp.attrib['Name'] = motor.propellant.getProperty('name')
                 # Have to pick a single pressure for output
                 exportPressure = 5.17e6
-                ballA, ballN, gamma, _, m = motor.propellant.getCombustionProperties(exportPressure)
+                with motor._cea_scope():
+                    ballA, ballN, gamma, _, m = motor.propellant.getCombustionProperties(exportPressure)
+                    ispStar = motor.propellant.getCStar(exportPressure) / standardGravity
                 ballA = motorlib.units.convert(ballA * (6895**ballN), 'm/(s*Pa^n)', 'in/(s*psi^n)')
                 outProp.attrib['BallisticA'] = str(ballA)
                 outProp.attrib['BallisticN'] = str(ballN)
@@ -109,7 +111,6 @@ class BurnSimExporter(Exporter):
                 outProp.attrib['SpecificHeatRatio'] = str(gamma)
                 outProp.attrib['MolarMass'] = str(m)
                 outProp.attrib['CombustionTemp'] = '0' # Unclear if this is used anyway
-                ispStar = motor.propellant.getCStar(exportPressure) / standardGravity
                 outProp.attrib['ISPStar'] = str(ispStar)
                 # Add empty notes section
                 ET.SubElement(outProp, 'Notes')

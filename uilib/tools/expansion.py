@@ -13,7 +13,8 @@ class ExpansionTool(Tool):
                          True)
 
     def applyChanges(self, inp, motor, simulation):
-        _, _, k, _, _ = motor.propellant.getCombustionProperties(simulation.getAveragePressure())
+        with motor._cea_scope():
+            _, _, k, _, _ = motor.propellant.getCombustionProperties(simulation.getAveragePressure())
         pRatio = motor.config.props['ambPressure'].getValue() / simulation.getAveragePressure()
 
         aRatio = ((k + 1) / 2) ** (1 / (k - 1)) * pRatio ** (1 / k) * (((k + 1) / (k - 1)) * (1 - (pRatio ** ((k - 1) / k)))) ** 0.5

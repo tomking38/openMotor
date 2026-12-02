@@ -30,7 +30,7 @@ nozzles can be calibrated against graphite/C-C literature baselines.
 from __future__ import annotations
 
 import math
-from typing import Any, Dict, Mapping, Optional
+from typing import Optional
 
 from .constants import gasConstant
 
@@ -103,6 +103,9 @@ def bartz_heat_transfer_coeff(
     molar_mass_g: float,
     r_c: float,
     sigma: float = 1.0,
+    mu: Optional[float] = None,
+    pr: Optional[float] = None,
+    cp: Optional[float] = None,
 ) -> float:
     """Bartz convective heat-transfer coefficient h_g at the throat [W/(m²·K)].
 
@@ -115,9 +118,19 @@ def bartz_heat_transfer_coeff(
     """
     if pressure <= 0 or throat_d <= 0 or cstar <= 0:
         return 0.0
-    cp, _ = _gas_cp_r(gamma, molar_mass_g)
-    mu = _gas_viscosity(temp_k, molar_mass_g)
-    pr = _pr_number(gamma)
+    # Defaults reproduce the historical approximation. CEA passes measured mu, Pr, and cp.
+    if cp is None:
+        cp, _ = _gas_cp_r(gamma, molar_mass_g)
+    else:
+        cp = float(cp)
+    if mu is None:
+        mu = _gas_viscosity(temp_k, molar_mass_g)
+    else:
+        mu = float(mu)
+    if pr is None:
+        pr = _pr_number(gamma)
+    else:
+        pr = float(pr)
     dt = max(throat_d, 1e-6)
     rc = max(r_c, 1e-6)
     h = (
@@ -148,6 +161,10 @@ def calc_radial_erosion_rate(
     temp_k: float = 2800.0,
     molar_mass_g: float = 25.0,
     cstar: float = 1500.0,
+    mu: Optional[float] = None,
+    pr: Optional[float] = None,
+    cp: Optional[float] = None,
+    water_mass_fraction: Optional[float] = None,
 ) -> float:
     """Return radial throat recession rate [m/s] for the selected model."""
     if pressure <= 0 or throat_d <= 0:
@@ -165,11 +182,17 @@ def calc_radial_erosion_rate(
     y_oh = max(0.0, min(1.0, float(oh_fraction)))
     rho_c = max(float(nozzle_density), 1.0)
     r_c = _throat_radius_of_curvature(throat_d, throat_radius_of_curvature)
-    cp, _r_spec = _gas_cp_r(gamma, molar_mass_g)
-    mu = _gas_viscosity(temp_k, molar_mass_g)
+    cp_calc, _r_spec = _gas_cp_r(gamma, molar_mass_g)
+    mu_calc = _gas_viscosity(temp_k, molar_mass_g)
+    # None keeps the original approximation, bit for bit. CEA supplies the real values.
+    mu_given = mu is not None
+    pr_given = pr is not None
+    cp_given = cp is not None
+    cp_use = cp_calc if not cp_given else float(cp)
+    mu_use = mu_calc if not mu_given else float(mu)
     # Throat mass flux for choked ideal nozzle: G = P / C*
     g_flux = pressure / max(cstar, 1.0)
-    re_th = g_flux * throat_d / max(mu, 1e-12)
+    re_th = g_flux * throat_d / max(mu_use, 1e-12)
     re_norm = max(re_th / _RE_REF_EVANS, 1e-6)
 
     if model == MODEL_GEISLER:
@@ -184,18 +207,27 @@ def calc_radial_erosion_rate(
         # mass-transfer / Reynolds-analogy treatments):
         #   ṁ'' ≈ (h_g / Cp) · B ,   ṙ = ṁ'' / ρ_noz
         # with transfer number B ≈ oxidizer mass fraction (order-of-magnitude).
-        h_g = bartz_heat_transfer_coeff(
-            pressure, throat_d, cstar, gamma, temp_k, molar_mass_g, r_c
-        )
+        if not (mu_given or pr_given or cp_given):
+            h_g = bartz_heat_transfer_coeff(
+                pressure, throat_d, cstar, gamma, temp_k, molar_mass_g, r_c
+            )
+        else:
+            h_g = bartz_heat_transfer_coeff(
+                pressure, throat_d, cstar, gamma, temp_k, molar_mass_g, r_c,
+                mu=mu_use, pr=None if not pr_given else float(pr), cp=cp_use,
+            )
         b_transfer = x_h2o  # user-facing "effective oxidizer fraction"
-        m_dot = (h_g / max(cp, 1.0)) * b_transfer
+        m_dot = (h_g / max(cp_use, 1.0)) * b_transfer
         return max(0.0, scale * m_dot / rho_c)
 
     if model == MODEL_EVANS_NONMETAL:
         # Evans (2010) Eq. 4-22 (non-metallized + RMS, no swirl for ISPM-like):
         #   (ρ_c · ṙ_mm/s) / G = 3.98 · Re_n^{-0.269} · (Y_OH + 0.074 Y_H2O)
         # Re_n = Re_D / 1e5. LHS uses mm/s by thesis convention (§4.9).
-        y_eff = y_oh + 0.074 * x_h2o
+        # Manual mode keeps feeding oxidizer_fraction (historically X_H2O) into the
+        # Y_H2O slot. CEA passes the real mass fraction and that is what Evans wrote.
+        y_water = x_h2o if water_mass_fraction is None else max(0.0, min(1.0, float(water_mass_fraction)))
+        y_eff = y_oh + 0.074 * y_water
         group = 3.98 * (re_norm ** -0.269) * y_eff
         rate_mm = group * g_flux / rho_c
         return max(0.0, scale * rate_mm * _MM_TO_M)

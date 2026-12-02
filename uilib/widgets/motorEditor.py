@@ -25,8 +25,30 @@ class MotorEditor(CollectionEditor):
         self.stats.addWidget(self.nozzlePreview)
 
         self.objType = None
+        self._erosiveKeys = (
+            "erosiveScale", "erosiveBeta", "erosiveSurfaceTemperature",
+            "erosiveSolidHeat", "erosiveAlpha",
+        )
+
+    def _updateErosiveFields(self):
+        """Show Lenoir/Mukunda coefficients only while erosive burning is on."""
+        editor = self.propertyEditors.get("erosiveModel")
+        if editor is None:
+            return
+        active = editor.getValue() not in (None, "Off", "none", "None")
+        for key in self._erosiveKeys:
+            widget = self.propertyEditors.get(key)
+            if widget is None:
+                continue
+            widget.setVisible(active)
+            label = self.form.labelForField(widget)
+            if label is not None:
+                label.setVisible(active)
 
     def propertyUpdate(self):
+        if self.objType is not None and issubclass(self.objType, motorlib.motor.MotorConfig):
+            self._updateErosiveFields()
+
         if issubclass(self.objType, motorlib.nozzle.Nozzle):
             exitDia = self.propertyEditors['exit'].getValue()
             throatDia = self.propertyEditors['throat'].getValue()
@@ -62,6 +84,7 @@ class MotorEditor(CollectionEditor):
             self.expRatioLabel.hide()
             self.nozzlePreview.hide()
             self.grainPreview.hide()
+            self._updateErosiveFields()
 
     def cleanup(self):
         self.expRatioLabel.hide()
