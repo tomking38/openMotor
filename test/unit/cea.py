@@ -10,6 +10,7 @@ import os
 import unittest
 import warnings
 
+import numpy as np
 import yaml
 
 import motorlib.cea as cea_mod
@@ -361,6 +362,317 @@ class TestCeaPropellantEditor(unittest.TestCase):
         self.assertTrue(result.success)
         self.assertGreater(max(result.channels["pressure"].getData()), 1.0e5)
         self.assertFalse(any(alert.level.name == "ERROR" for alert in result.alerts))
+
+
+def _card(key):
+    return cea_mod.INGREDIENTS[key]
+
+
+class TestAddedIngredients(unittest.TestCase):
+    def test_catalog_cards(self):
+        labels = [spec.label for spec in cea_mod.INGREDIENTS.values()]
+        self.assertEqual(len(labels), len(set(labels)))
+        for key, label in (
+            ("AP200", "AP (200 µm)"),
+            ("AP90", "AP (90 µm)"),
+            ("ERAPOL", "Erapol CC5/65"),
+            ("CASTOR", "Castor oil"),
+            ("DOA", "DOA"),
+            ("MDI", "MDI"),
+            ("IPDI", "IPDI"),
+            ("CUCR2O4", "CuCr2O4"),
+        ):
+            self.assertEqual(_card(key).label, label)
+            self.assertEqual(_card(key).key, key)
+
+        for key in ("AP200", "AP90"):
+            spec = _card(key)
+            self.assertEqual(spec.cea_name, "NH4CLO4(I)")
+            self.assertEqual(spec.cea_name, _card("AP").cea_name)
+            self.assertAlmostEqual(spec.density, 1.95)
+            self.assertAlmostEqual(spec.density, _card("AP").density)
+            self.assertIsNone(spec.formula)
+            self.assertIsNone(spec.enthalpy)
+
+        self._assert_custom(
+            "ERAPOL",
+            {"C": 5.459, "H": 10.104, "O": 1.385, "N": 0.149},
+            100.00, -293.0, 1.10,
+        )
+        self._assert_custom(
+            "CASTOR",
+            {"C": 57.0, "H": 104.0, "O": 9.0},
+            933.45, -2569.0, 0.961,
+        )
+        self._assert_custom("DOA", {"C": 22.0, "H": 42.0, "O": 4.0}, 370.57, -1357.0, 0.927)
+        self._assert_custom(
+            "MDI",
+            {"C": 15.0, "H": 10.0, "N": 2.0, "O": 2.0},
+            250.25, -101.0, 1.23,
+        )
+        self._assert_custom(
+            "IPDI",
+            {"C": 12.0, "H": 18.0, "N": 2.0, "O": 2.0},
+            222.28, -365.0, 1.062,
+        )
+        self._assert_custom("CUCR2O4", {"CU": 1.0, "CR": 2.0, "O": 4.0}, 231.54, -1285.0, 5.40)
+        # Sr(NO3)2 must be sent as SR. Mixed-case Sr is omitted from the element balance.
+        self.assertEqual(_card("SRN").formula_dict(), {"SR": 1.0, "N": 2.0, "O": 6.0})
+
+    def _assert_custom(self, key, formula, molecular_weight, enthalpy, density):
+        spec = _card(key)
+        self.assertIsNone(spec.cea_name)
+        self.assertEqual(spec.formula_dict(), formula)
+        self.assertEqual(spec.enthalpy_units, "kJ/mol")
+        self.assertAlmostEqual(spec.molecular_weight, molecular_weight)
+        self.assertAlmostEqual(spec.enthalpy, enthalpy)
+        self.assertAlmostEqual(spec.density, density)
+        self.assertAlmostEqual(cea_mod.formula_weight(formula), molecular_weight, delta=0.05)
+
+    def test_mixed_case_symbols_become_cea_symbols(self):
+        parsed = cea_mod.parse_formula("Cu=1 Cr=2 O=4 Sr=1 Al=1 Cl=1")
+        self.assertEqual(parsed, {"CU": 1.0, "CR": 2.0, "O": 4.0, "SR": 1.0, "AL": 1.0, "CL": 1.0})
+        self.assertAlmostEqual(cea_mod.formula_weight({"Cu": 1, "Cr": 2, "O": 4}), 231.5342, delta=0.001)
+        self.assertAlmostEqual(
+            cea_mod.theoretical_density([
+                {"key": "AP200", "weightPercent": 49.0},
+                {"key": "AP90", "weightPercent": 21.0},
+                {"key": "ERAPOL", "weightPercent": 12.0},
+                {"key": "CASTOR", "weightPercent": 3.0},
+                {"key": "AL", "weightPercent": 15.0},
+            ]),
+            1802.33,
+            delta=0.1,
+        )
+
+    def test_bimodal_ap_collapses_to_one_library_reactant(self):
+        items = cea_mod.normalize_ingredients([
+            {"key": "AP90", "weightPercent": 20.0},
+            {"key": "AP200", "weightPercent": 30.0},
+            {"key": "AP", "weightPercent": 20.0},
+            {"key": "AL", "weightPercent": 30.0},
+        ])
+        merged, species = cea_mod._mixture_reactants(None, items)
+        self.assertEqual(species, ["NH4CLO4(I)", "AL(cr)"])
+        self.assertEqual(merged[0]["key"], "AP90")
+        self.assertAlmostEqual(merged[0]["weight"], 0.70)
+        self.assertAlmostEqual(sum(item["weight"] for item in merged), 1.0)
+
+        custom = cea_mod.normalize_ingredients([
+            {"key": "AP200", "weightPercent": 50.0},
+            {"key": "custom", "weightPercent": 25.0, "custom": {
+                "name": "NH4CLO4(I)",
+                "formula": {"N": 1, "H": 4, "CL": 1, "O": 4},
+                "enthalpy": -295.0,
+                "density": 1.95,
+            }},
+            {"key": "custom", "weightPercent": 25.0, "custom": {
+                "name": "NH4CLO4(I)",
+                "formula": {"N": 1, "H": 4, "CL": 1, "O": 4},
+                "enthalpy": -295.0,
+                "density": 1.95,
+            }},
+        ])
+        if not cea_mod.cea_available():
+            merged_only = cea_mod._coalesce_library_species(custom)
+            self.assertEqual(len(merged_only), 3)
+            return
+        _merged, species = cea_mod._mixture_reactants(cea_mod._load_nasa_cea(), custom)
+        names = [getattr(item, "name", item) for item in species]
+        self.assertEqual(names[0], "NH4CLO4(I)")
+        self.assertEqual(names[1:], ["NH4CLO4(I)_2", "NH4CLO4(I)_3"])
+
+
+_BIMODAL = [
+    {"key": "AP200", "weightPercent": 49.0},
+    {"key": "AP90", "weightPercent": 21.0},
+    {"key": "ERAPOL", "weightPercent": 12.0},
+    {"key": "CASTOR", "weightPercent": 3.0},
+    {"key": "AL", "weightPercent": 15.0},
+]
+
+
+def _at(ingredients):
+    return cea_mod.solve_at_pressure({"ingredients": ingredients}, cea_mod.P_REF_PA)
+
+
+def _finite_chamber(testcase, row):
+    testcase.assertTrue(math.isfinite(row["tc"]))
+    testcase.assertGreater(row["tc"], 1500.0)
+    testcase.assertLess(row["tc"], 4500.0)
+    testcase.assertTrue(math.isfinite(row["cstar"]))
+    testcase.assertGreater(row["cstar"], 800.0)
+    testcase.assertTrue(math.isfinite(row["gamma"]))
+    testcase.assertGreater(row["gamma"], 1.05)
+
+
+class TestAddedIngredientEquilibrium(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        if not cea_mod.cea_available():
+            raise unittest.SkipTest("cea package is not installed")
+
+    def test_bimodal_ap_matches_a_single_ap_line(self):
+        split = _at(_BIMODAL)
+        combined = _at([
+            {"key": "AP", "weightPercent": 70.0},
+            {"key": "ERAPOL", "weightPercent": 12.0},
+            {"key": "CASTOR", "weightPercent": 3.0},
+            {"key": "AL", "weightPercent": 15.0},
+        ])
+        both_plus_standard = _at([
+            {"key": "AP", "weightPercent": 20.0},
+            {"key": "AP200", "weightPercent": 30.0},
+            {"key": "AP90", "weightPercent": 20.0},
+            {"key": "ERAPOL", "weightPercent": 12.0},
+            {"key": "CASTOR", "weightPercent": 3.0},
+            {"key": "AL", "weightPercent": 15.0},
+        ])
+        for row in (split, combined, both_plus_standard):
+            _finite_chamber(self, row)
+        self.assertAlmostEqual(split["tc"], combined["tc"], delta=0.05)
+        self.assertAlmostEqual(split["cstar"], combined["cstar"], delta=0.05)
+        self.assertAlmostEqual(both_plus_standard["tc"], combined["tc"], delta=0.05)
+        self.assertAlmostEqual(both_plus_standard["cstar"], combined["cstar"], delta=0.05)
+
+        nasa = cea_mod._load_nasa_cea()
+        normalized = cea_mod.normalize_ingredients(_BIMODAL)
+        _merged, species = cea_mod._mixture_reactants(nasa, normalized)
+        names = [getattr(item, "name", item) for item in species]
+        self.assertEqual(names, ["NH4CLO4(I)", "ERAPOL", "CASTOR", "AL(cr)"])
+
+    def test_doa_mdi_and_ipdi_solve(self):
+        cases = {
+            "DOA": [
+                {"key": "AP", "weightPercent": 70.0},
+                {"key": "HTPB", "weightPercent": 14.0},
+                {"key": "DOA", "weightPercent": 4.0},
+                {"key": "AL", "weightPercent": 12.0},
+            ],
+            "MDI": [
+                {"key": "AP", "weightPercent": 72.0},
+                {"key": "ERAPOL", "weightPercent": 12.0},
+                {"key": "MDI", "weightPercent": 2.0},
+                {"key": "AL", "weightPercent": 14.0},
+            ],
+            "IPDI": [
+                {"key": "AP", "weightPercent": 72.0},
+                {"key": "HTPB", "weightPercent": 12.0},
+                {"key": "IPDI", "weightPercent": 2.0},
+                {"key": "AL", "weightPercent": 14.0},
+            ],
+        }
+        for name, ingredients in cases.items():
+            with self.subTest(name=name):
+                _finite_chamber(self, _at(ingredients))
+
+    def test_copper_chromite_keeps_copper_and_chromium(self):
+        ingredients = [
+            {"key": "AP", "weightPercent": 68.0},
+            {"key": "HTPB", "weightPercent": 14.0},
+            {"key": "AL", "weightPercent": 16.0},
+            {"key": "CUCR2O4", "weightPercent": 2.0},
+        ]
+        _finite_chamber(self, _at(ingredients))
+        masses, names = _chamber_mass_fractions(ingredients)
+        self.assertTrue(any(name.startswith("Cu") for name in names))
+        self.assertTrue(any(name.startswith("Cr") for name in names))
+        copper = sum(value for name, value in masses.items() if name.startswith("Cu"))
+        chromium = sum(value for name, value in masses.items() if name.startswith("Cr"))
+        self.assertGreater(copper, 0.002)
+        self.assertGreater(chromium, 0.004)
+
+        mixed = [
+            {"key": "AP", "weightPercent": 80.0},
+            {"key": "HTPB", "weightPercent": 18.0},
+            {"key": "custom", "weightPercent": 2.0, "custom": {
+                "name": "cat",
+                "formula": {"Cu": 1, "Cr": 2, "O": 4},
+                "molecularWeight": 231.54,
+                "enthalpy": -1285.0,
+                "enthalpyUnits": "kJ/mol",
+                "density": 5.40,
+            }},
+        ]
+        _finite_chamber(self, _at(mixed))
+        masses, names = _chamber_mass_fractions(mixed)
+        self.assertTrue(any(name.startswith("Cu") for name in names))
+        self.assertTrue(any(name.startswith("Cr") for name in names))
+        self.assertGreater(sum(value for name, value in masses.items() if name.startswith("Cr")), 0.004)
+
+
+def _chamber_mass_fractions(ingredients):
+    """One chamber rocket solve, using the same reactant builder as the library."""
+    nasa = cea_mod._load_nasa_cea()
+    recipe = {"ingredients": ingredients}
+    normalized, _t0, _mode, _pmin, _pmax, _points = cea_mod._recipe_options(recipe)
+    merged, species = cea_mod._mixture_reactants(nasa, normalized)
+    weights = np.array([item["weight"] for item in merged], dtype=float)
+    weights /= weights.sum()
+    reactants = nasa.Mixture(species)
+    products = nasa.Mixture(species, products_from_reactants=True)
+    solver = nasa.RocketSolver(products, reactants=reactants, transport=True)
+    solution = nasa.RocketSolution(solver)
+    enthalpy = float(reactants.calc_property(nasa.ENTHALPY, weights, cea_mod.DEFAULT_T0))
+    hc = enthalpy / float(nasa.R)
+    pressure_bar = float(cea_mod.P_REF_PA) * 1.0e-5
+    solver.solve(
+        solution, weights, pressure_bar,
+        pi_p=[max(pressure_bar / 1.01325, 1.05)],
+        iac=True, hc=hc,
+    )
+    masses = {name: float(values[0]) for name, values in solution.mass_fractions.items()}
+    return masses, products.species_names
+
+
+@unittest.skipUnless(_qt_ready(), "PyQt offscreen platform is not available")
+class TestCeaIngredientDropdown(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from PyQt6.QtWidgets import QApplication
+        cls.app = QApplication.instance() or QApplication([])
+
+    def test_new_ingredients_are_selectable(self):
+        from PyQt6.QtCore import Qt
+        from PyQt6.QtWidgets import QHeaderView
+
+        from uilib.widgets.ceaPropellantEditor import CeaPropellantPanel
+
+        panel = CeaPropellantPanel()
+        panel._add_row()
+        panel._add_row()
+        combo = panel.table.cellWidget(0, 0)
+        labels = [combo.itemText(i) for i in range(combo.count())]
+        for label in (
+            "AP (200 µm)",
+            "AP (90 µm)",
+            "Erapol CC5/65",
+            "Castor oil",
+            "DOA",
+            "MDI",
+            "IPDI",
+            "CuCr2O4",
+        ):
+            self.assertEqual(labels.count(label), 1, label)
+        self.assertEqual(len(labels), len(set(labels)))
+        self.assertNotIn("CUCR2O4", labels)
+        self.assertNotIn("AP200", labels)
+        cucr = combo.findText("CuCr2O4")
+        self.assertEqual(combo.itemData(cucr), "CUCR2O4")
+        tip = combo.itemData(combo.findText("Erapol CC5/65"), Qt.ItemDataRole.ToolTipRole)
+        self.assertIn("100:100", tip)
+        self.assertIn("CU", combo.itemData(cucr, Qt.ItemDataRole.ToolTipRole))
+        header = panel.table.horizontalHeader()
+        self.assertEqual(header.sectionResizeMode(0), QHeaderView.ResizeMode.Stretch)
+        self.assertEqual(header.sectionResizeMode(1), QHeaderView.ResizeMode.ResizeToContents)
+
+        combo.setCurrentIndex(combo.findText("AP (200 µm)"))
+        other = panel.table.cellWidget(1, 0)
+        other.setCurrentIndex(other.findText("AP (90 µm)"))
+        self.assertEqual(panel._rows[0]["key"], "AP200")
+        self.assertEqual(panel._rows[1]["key"], "AP90")
+        saved = panel.to_block(True)
+        self.assertEqual([item["key"] for item in saved["ingredients"]], ["AP200", "AP90"])
 
 
 if __name__ == "__main__":

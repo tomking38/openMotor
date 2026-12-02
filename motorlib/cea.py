@@ -32,8 +32,10 @@ CUSTOM_KEY = "custom"
 # used by Geisler exclude those, notably AL2O3(L).
 _CONDENSED = re.compile(r"\((L|cr|a|b|c|d|I|II|III|I'|s|a-qz|b-qz|b-crt)\)$")
 
-# Atomic weights used for custom-reactant cards. HTPB matches the verified
-# ProPEP-style card (C7.075 H10.65 O0.223 N0.063).
+# Atomic weights used for custom-reactant cards. Keys are NASA CEA symbols.
+# Two-letter elements are uppercase (CU, CR, SR, BA, AL, CL). The mixed-case
+# chemical spellings are accepted here and rewritten before a card is built.
+# HTPB matches the verified ProPEP-style card (C7.075 H10.65 O0.223 N0.063).
 _AW = {
     "C": 12.011,
     "H": 1.008,
@@ -55,6 +57,10 @@ _AW = {
     "FE": 55.845,
     "Ti": 47.867,
     "TI": 47.867,
+    "Cu": 63.546,
+    "CU": 63.546,
+    "Cr": 51.9961,
+    "CR": 51.9961,
 }
 
 _CEA_IMPORT: Optional[bool] = None
@@ -170,7 +176,9 @@ class Ingredient:
     solid_cp: float = DEFAULT_CP_SOLID
 
     def formula_dict(self) -> Dict[str, float]:
-        return {} if not self.formula else {symbol: count for symbol, count in self.formula}
+        if not self.formula:
+            return {}
+        return normalize_formula({symbol: count for symbol, count in self.formula})
 
 
 def _formula(*pairs: Tuple[str, float]) -> Tuple[Tuple[str, float], ...]:
@@ -184,6 +192,23 @@ INGREDIENTS: Dict[str, Ingredient] = {
     "AP": Ingredient(
         "AP", "AP  NH4CLO4(I)", 1.95, cea_name="NH4CLO4(I)",
         notes="Ammonium perchlorate, phase I, NASA thermo library.",
+    ),
+    "AP200": Ingredient(
+        "AP200", "AP (200 µm)", 1.95, cea_name="NH4CLO4(I)",
+        notes=(
+            "Ammonium perchlorate, 200 µm nominal particle size. Same NASA card and "
+            "density as AP: NH4CLO4(I), 1.95 g/cm³. The size is a formulation tag. "
+            "Weights of AP, AP (200 µm), and AP (90 µm) are added into one NH4CLO4(I) "
+            "reactant so CEA does not see that library name twice."
+        ),
+    ),
+    "AP90": Ingredient(
+        "AP90", "AP (90 µm)", 1.95, cea_name="NH4CLO4(I)",
+        notes=(
+            "Ammonium perchlorate, 90 µm nominal particle size. Same NASA card and "
+            "density as AP: NH4CLO4(I), 1.95 g/cm³. Combined with AP and AP (200 µm) "
+            "before the solve."
+        ),
     ),
     "HTPB": Ingredient(
         "HTPB", "HTPB/IPDI cured binder", 0.92,
@@ -205,6 +230,58 @@ INGREDIENTS: Dict[str, Ingredient] = {
             "numbers for a flight prediction."
         ),
     ),
+    "ERAPOL": Ingredient(
+        "ERAPOL", "Erapol CC5/65", 1.10,
+        formula=_formula(("C", 5.459), ("H", 10.104), ("O", 1.385), ("N", 0.149)),
+        molecular_weight=100.00, enthalpy=-293.0,
+        notes=(
+            "Era Polymers Erapol CC5/65, a PTMEG polyether-TDI cold-castable polyurethane "
+            "elastomer mixed 100:100 A:B. Normalized 100 g/mol card "
+            "C5.459 H10.104 O1.385 N0.149, ΔHf° = −293.0 kJ/mol (−2930 kJ/kg) at 298.15 K, "
+            "density 1.10 g/cm³ (1100 kg/m³). Not in the NASA thermo library."
+        ),
+    ),
+    "DOA": Ingredient(
+        "DOA", "DOA", 0.927,
+        formula=_formula(("C", 22.0), ("H", 42.0), ("O", 4.0)),
+        molecular_weight=370.57, enthalpy=-1357.0,
+        notes=(
+            "Dioctyl adipate (bis(2-ethylhexyl) adipate), C22H42O4, MW 370.57 g/mol, "
+            "ΔHf° = −1357 kJ/mol at 298.15 K, density 0.927 g/cm³ (927 kg/m³). "
+            "Plasticizer. Not in the NASA thermo library."
+        ),
+    ),
+    "CASTOR": Ingredient(
+        "CASTOR", "Castor oil", 0.961,
+        formula=_formula(("C", 57.0), ("H", 104.0), ("O", 9.0)),
+        molecular_weight=933.45, enthalpy=-2569.0,
+        notes=(
+            "Castor oil as triricinolein, C57H104O9, MW 933.45 g/mol, "
+            "ΔHf° = −2569.0 kJ/mol at 298.15 K, density 0.961 g/cm³ (961 kg/m³). "
+            "The same card on a 100 g/mol basis is C6.106 H11.141 O0.964, ΔHf° = −275.2 kJ/mol. "
+            "Not in the NASA thermo library."
+        ),
+    ),
+    "MDI": Ingredient(
+        "MDI", "MDI", 1.23,
+        formula=_formula(("C", 15.0), ("H", 10.0), ("N", 2.0), ("O", 2.0)),
+        molecular_weight=250.25, enthalpy=-101.0,
+        notes=(
+            "4,4'-Methylene diphenyl diisocyanate, C15H10N2O2, MW 250.25 g/mol, "
+            "ΔHf° = −101 kJ/mol at 298.15 K, density 1.23 g/cm³ (1230 kg/m³). "
+            "Not in the NASA thermo library."
+        ),
+    ),
+    "IPDI": Ingredient(
+        "IPDI", "IPDI", 1.062,
+        formula=_formula(("C", 12.0), ("H", 18.0), ("N", 2.0), ("O", 2.0)),
+        molecular_weight=222.28, enthalpy=-365.0,
+        notes=(
+            "Isophorone diisocyanate, C12H18N2O2, MW 222.28 g/mol, "
+            "ΔHf° = −365 kJ/mol at 298.15 K, density 1.062 g/cm³ (1062 kg/m³). "
+            "Not in the NASA thermo library."
+        ),
+    ),
     "AL": Ingredient(
         "AL", "Al  AL(cr)", 2.70, cea_name="AL(cr)",
         notes="Crystalline aluminum. CEA's name is AL(cr), not Al(cr).",
@@ -214,11 +291,28 @@ INGREDIENTS: Dict[str, Ingredient] = {
         "FE2O3", "Fe2O3(cr)", 5.24, cea_name="Fe2O3(cr)",
         notes="Iron oxide burn-rate catalyst.",
     ),
+    "CUCR2O4": Ingredient(
+        "CUCR2O4", "CuCr2O4", 5.40,
+        formula=_formula(("CU", 1.0), ("CR", 2.0), ("O", 4.0)),
+        molecular_weight=231.54, enthalpy=-1285.0,
+        notes=(
+            "Copper chromite burn-rate catalyst, CuCr2O4, MW 231.54 g/mol, "
+            "ΔHf° = −1285 kJ/mol at 298.15 K, density 5.40 g/cm³ (5400 kg/m³). "
+            "Not in the NASA thermo library. The card uses CEA element symbols CU and CR. "
+            "Mixed-case Cu or Cr is omitted from the element balance and the solve still "
+            "returns a number, so formulas are uppercased before CEA sees them. "
+            "An AP/HTPB mix with 1–2% CuCr2O4 converges with Cr2O3 and copper chlorides "
+            "in the products."
+        ),
+    ),
     "SRN": Ingredient(
         "SRN", "Sr(NO3)2", 2.99,
-        formula=_formula(("Sr", 1.0), ("N", 2.0), ("O", 6.0)),
+        formula=_formula(("SR", 1.0), ("N", 2.0), ("O", 6.0)),
         molecular_weight=211.63, enthalpy=-978.2, enthalpy_units="kJ/mol",
-        notes="Strontium nitrate. Not in the NASA thermo library; custom reactant.",
+        notes=(
+            "Strontium nitrate. Not in the NASA thermo library; custom reactant. "
+            "CEA's strontium symbol is SR. Sr is dropped from the element balance."
+        ),
     ),
     "BAN": Ingredient(
         "BAN", "Ba(NO3)2", 3.24,
@@ -340,16 +434,45 @@ def preset_by_label(label: str) -> Dict[str, Any]:
     raise KeyError(label)
 
 
+def cea_element_symbol(symbol: str) -> str:
+    """Return the NASA CEA element symbol for ``symbol``.
+
+    Thermo-library cards use uppercase symbols. ``CU`` and ``CR`` are copper
+    and chromium. ``Cu`` and ``Cr`` are not rejected by ``cea``: those atoms
+    are omitted from the element balance and the solve still returns a number.
+    The same is true of ``Sr``, ``Al``, ``Cl``, and the other mixed-case forms.
+    """
+    text = str(symbol).strip()
+    if not text.isalpha():
+        raise CeaError(
+            f"Bad element symbol {symbol!r}. "
+            "Use CEA symbols such as C, H, O, N, CU, CR, SR, BA, AL, CL."
+        )
+    return text.upper()
+
+
+def normalize_formula(formula: Mapping[str, float]) -> Dict[str, float]:
+    """Merge a formula onto uppercase CEA element symbols."""
+    merged: Dict[str, float] = {}
+    for symbol, count in formula.items():
+        key = cea_element_symbol(symbol)
+        amount = float(count)
+        if amount < 0:
+            raise CeaError(f"Bad atom count for {symbol!r}.")
+        merged[key] = merged.get(key, 0.0) + amount
+    return merged
+
+
 def formula_weight(formula: Mapping[str, float], explicit: Optional[float] = None) -> float:
     """Molecular weight in g/mol. ``explicit`` wins when the card quotes a value."""
     if explicit is not None and float(explicit) > 0:
         return float(explicit)
     total = 0.0
-    for symbol, count in formula.items():
+    for symbol, count in normalize_formula(formula).items():
         if symbol not in _AW:
             raise CeaError(
                 f"No atomic weight on file for element {symbol!r}. "
-                "Set molecularWeight on the custom reactant (CEA symbols such as BA, AL, CL)."
+                "Set molecularWeight on the custom reactant (CEA symbols such as CU, CR, BA, AL, CL)."
             )
         total += _AW[symbol] * float(count)
     if total <= 0:
@@ -360,7 +483,9 @@ def formula_weight(formula: Mapping[str, float], explicit: Optional[float] = Non
 def parse_formula(text: str) -> Dict[str, float]:
     """Parse ``C=7.075 H=10.65`` or ``C7.075 H10.65`` into a formula dict.
 
-    Element symbols are kept as typed so CEA custom cards can use ``BA`` and ``Sr``.
+    Symbols are rewritten to the uppercase NASA form (``CU``, ``CR``, ``SR``,
+    ``BA``, ``AL``, ``CL``). Mixed-case ``Cu`` or ``Cr`` would otherwise be
+    dropped from the element balance.
     """
     raw = (text or "").replace(",", " ").replace(":", "=").split()
     formula: Dict[str, float] = {}
@@ -379,7 +504,7 @@ def parse_formula(text: str) -> Dict[str, float]:
         formula[symbol] = formula.get(symbol, 0.0) + count
     if not formula:
         raise CeaError("Enter a chemical formula, for example C=7.075 H=10.65 O=0.223 N=0.063.")
-    return formula
+    return normalize_formula(formula)
 
 
 def _as_float(mapping: Mapping[str, Any], *names: str, default: Optional[float] = None) -> Optional[float]:
@@ -421,7 +546,7 @@ def _resolved_custom(custom: Mapping[str, Any]) -> Dict[str, Any]:
     formula = custom.get("formula") or {}
     if isinstance(formula, str):
         formula = parse_formula(formula)
-    formula = {str(k): float(v) for k, v in dict(formula).items()}
+    formula = normalize_formula({str(k): float(v) for k, v in dict(formula).items()})
     enthalpy = _as_float(custom, "enthalpy", "enthalpyOfFormation")
     if enthalpy is None:
         raise CeaError("Custom reactant needs an enthalpy of formation.")
@@ -522,6 +647,58 @@ def _require_cea():
         raise CeaUnavailable(availability_message()) from exc
 
 
+def _library_name(item: Mapping[str, Any]) -> Optional[str]:
+    """NASA library species for this line, or None for a custom card."""
+    if item.get("key") == CUSTOM_KEY:
+        return None
+    spec = INGREDIENTS.get(str(item.get("key")))
+    if spec is None or not spec.cea_name:
+        return None
+    return spec.cea_name
+
+
+def _coalesce_library_species(normalized: Sequence[Mapping[str, Any]]) -> List[Dict[str, Any]]:
+    """Sum the weights of ingredients that share one NASA library species.
+
+    AP, AP (200 µm), and AP (90 µm) are all ``NH4CLO4(I)``. Listing that name
+    twice makes CEA abort with a duplicate-reactant error on some versions.
+    Custom cards stay on their own lines; their names are uniqued later.
+    """
+    merged: List[Dict[str, Any]] = []
+    index_by_name: Dict[str, int] = {}
+    for item in normalized:
+        cea_name = _library_name(item)
+        if cea_name and cea_name in index_by_name:
+            target = merged[index_by_name[cea_name]]
+            target["weight"] = float(target["weight"]) + float(item["weight"])
+            target["weightPercent"] = float(target.get("weightPercent", 0.0)) + float(
+                item.get("weightPercent", 0.0)
+            )
+            continue
+        merged.append(dict(item))
+        if cea_name:
+            index_by_name[cea_name] = len(merged) - 1
+    return merged
+
+
+def _mixture_reactants(cea, normalized: Sequence[Mapping[str, Any]]):
+    """Coalesce identical library species, then build the CEA reactant list.
+
+    Library names are reserved first, so a custom card cannot reuse
+    ``NH4CLO4(I)`` and land on a second copy of that reactant.
+    """
+    merged = _coalesce_library_species(normalized)
+    library_names = [name for name in (_library_name(item) for item in merged) if name]
+    if len(library_names) != len(set(library_names)):
+        raise CeaError(
+            "Two ingredients resolved to the same NASA library reactant. "
+            "Their weights have to be combined before CEA runs."
+        )
+    used: set = set(library_names)
+    species = [_reactant_for(cea, item, used) for item in merged]
+    return merged, species
+
+
 def _reactant_for(cea, item: Mapping[str, Any], used_names: set):
     """Return a CEA library name or a ``cea.Reactant`` for one ingredient line."""
     if item["key"] == CUSTOM_KEY:
@@ -539,7 +716,11 @@ def _reactant_for(cea, item: Mapping[str, Any], used_names: set):
     if spec is None:
         raise CeaError(f"Unknown ingredient {item['key']!r}.")
     if spec.cea_name:
-        _unique_name(spec.cea_name, used_names)
+        # Do not rename a library species. A second copy is merged by
+        # ``_coalesce_library_species`` before this is called from the solver.
+        # ``used_names`` already contains the name when the solver reserved it.
+        if spec.cea_name not in used_names:
+            used_names.add(spec.cea_name)
         return spec.cea_name
     name = _unique_name(spec.key, used_names)
     formula = spec.formula_dict()
@@ -620,8 +801,7 @@ def _solve_grid(normalized: Sequence[Mapping[str, Any]], pressures_pa: np.ndarra
                 ) -> Tuple[List[Dict[str, float]], List[Dict[str, float]], List[str]]:
     """Run one RocketSolver across the pressure grid. Returns chamber, throat, warnings."""
     cea = _require_cea()
-    used: set = set()
-    species = [_reactant_for(cea, item, used) for item in normalized]
+    normalized, species = _mixture_reactants(cea, normalized)
     weights = np.array([item["weight"] for item in normalized], dtype=float)
     weights /= weights.sum()
     try:

@@ -6,7 +6,7 @@ Burn rate (a, n) stays in the original tabs: CEA does not predict burn rate.
 
 import copy
 
-from PyQt6.QtCore import pyqtSignal
+from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import (
     QComboBox,
     QDialog,
@@ -15,6 +15,7 @@ from PyQt6.QtWidgets import (
     QFormLayout,
     QGroupBox,
     QHBoxLayout,
+    QHeaderView,
     QLabel,
     QMessageBox,
     QPushButton,
@@ -83,7 +84,8 @@ class _CustomReactantDialog(QDialog):
         form.addRow("ΔHf units", self.units)
         form.addRow("Density", self.density)
         hint = QLabel(
-            "Use CEA element symbols (C, H, O, N, Sr, BA, AL, CL). "
+            "Symbols are sent to CEA in uppercase (C, H, O, N, CU, CR, SR, BA, AL, CL). "
+            "Cu=1 Cr=2 is stored as CU and CR. "
             "Example: C=7.075 H=10.65 O=0.223 N=0.063"
         )
         hint.setWordWrap(True)
@@ -187,7 +189,10 @@ class CeaPropellantPanel(QWidget):
 
         self.table = QTableWidget(0, 2)
         self.table.setHorizontalHeaderLabels(["Ingredient", "Weight"])
-        self.table.horizontalHeader().setStretchLastSection(True)
+        header = self.table.horizontalHeader()
+        header.setStretchLastSection(False)
+        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        header.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
         self.table.setMaximumHeight(180)
         self.table.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Maximum)
         layout.addWidget(self.table)
@@ -394,8 +399,12 @@ class CeaPropellantPanel(QWidget):
         self.table.setRowCount(len(self._rows))
         for row, item in enumerate(self._rows):
             combo = QComboBox()
+            combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+            combo.setMinimumContentsLength(22)
             for key, spec in INGREDIENTS.items():
                 combo.addItem(spec.label, key)
+                if spec.notes:
+                    combo.setItemData(combo.count() - 1, spec.notes, Qt.ItemDataRole.ToolTipRole)
             combo.addItem("Custom…", CUSTOM_KEY)
             index = combo.findData(item.get("key"))
             combo.setCurrentIndex(index if index >= 0 else 0)
