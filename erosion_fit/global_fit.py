@@ -313,17 +313,35 @@ def fit_by_group(
     timestep: float = 0.001,
     min_group_size: int = 1,
     maxiter: int = 25,
+    progress: Optional[Callable[[str, int, int, float, Dict[str, float]], None]] = None,
 ) -> List[Dict[str, Any]]:
     """Run an independent global fit inside each group (e.g. nozzle family)."""
     groups: Dict[str, List[MotorCase]] = defaultdict(list)
     for c in cases:
         groups[str(group_key(c))].append(c)
 
+    names = sorted(groups.keys())
     out: List[Dict[str, Any]] = []
-    for name in sorted(groups.keys()):
+    for gi, name in enumerate(names, start=1):
         subset = groups[name]
         if len(subset) < min_group_size:
             continue
+        print(
+            "    [{}/{}] group={!r}  n_motors={}  ...".format(gi, len(names), name, len(subset)),
+            flush=True,
+        )
+
+        def _group_progress(value: float, agg: Dict[str, float], _name=name) -> None:
+            if progress is not None:
+                progress(_name, gi, len(names), value, agg)
+            else:
+                print(
+                    "      {} {}={:.6g}  mean_obj={:.4f}  mean_rmse={:.4f}".format(
+                        _name, param_name(model), value, agg["mean_objective"], agg["mean_rmse"]
+                    ),
+                    flush=True,
+                )
+
         fit = fit_global_parameter(
             subset,
             model=model,
@@ -331,6 +349,7 @@ def fit_by_group(
             weights=weights,
             timestep=timestep,
             maxiter=maxiter,
+            progress=_group_progress,
         )
         agg = fit["aggregate"]
         out.append(
@@ -352,5 +371,11 @@ def fit_by_group(
                 "baseline_mean_objective": fit["baseline"]["mean_objective"],
                 "motors": ",".join(c.designation for c in subset),
             }
+        )
+        print(
+            "    [{}/{}] group={!r}  BEST {}={:.6g}  mean_rmse={:.4f}".format(
+                gi, len(names), name, fit["param"], fit["value"], agg["mean_rmse"]
+            ),
+            flush=True,
         )
     return out

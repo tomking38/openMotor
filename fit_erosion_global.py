@@ -113,7 +113,8 @@ def run_model(
         print(
             "  trial {}={:.6g}  mean_obj={:.4f}  mean_rmse={:.4f}".format(
                 param_name(model), value, agg["mean_objective"], agg["mean_rmse"]
-            )
+            ),
+            flush=True,
         )
 
     fit = fit_global_parameter(
@@ -164,15 +165,30 @@ def run_model(
         "bounds": list(bounds),
         "n_motors": len(cases),
         "motors": [c.designation for c in cases],
+        "groups": {},
     }
+    # Persist global result before the slow per-group refits so Ctrl+C keeps it.
+    with open(os.path.join(model_dir, "global.json"), "w", encoding="utf-8") as fh:
+        json.dump(payload, fh, indent=2)
+    print("  wrote {} (global result saved)".format(os.path.join(model_dir, "global.json")), flush=True)
 
     group_blocks: Dict[str, List[Dict[str, Any]]] = {}
     if not skip_groups:
+        n_families = len({c.nozzle_family for c in cases})
+        n_diams = len({c.diameter_mm for c in cases})
+        print(
+            "  fitting by nozzle_family / diameter "
+            "(~{} family opts + ~{} diameter opts; each is a full re-fit — "
+            "use --skip-groups to omit). Nozzle fsolve warnings are noisy but normal.".format(
+                n_families, n_diams
+            ),
+            flush=True,
+        )
         for label, keyfn in (
             ("nozzle_family", lambda c: c.nozzle_family),
             ("diameter_mm", lambda c: str(c.diameter_mm if c.diameter_mm is not None else "unknown")),
         ):
-            print("  fitting by {} ...".format(label))
+            print("  fitting by {} ...".format(label), flush=True)
             group_rows = fit_by_group(
                 cases,
                 group_key=keyfn,
@@ -193,12 +209,13 @@ def run_model(
                 print(
                     "    {:>10}  n={:2d}  {}={:.6g}  mean_rmse={:.4f}".format(
                         gr["group"], gr["n_motors"], pname, gr["value"], gr["mean_rmse"]
-                    )
+                    ),
+                    flush=True,
                 )
+            payload["groups"] = group_blocks
+            with open(os.path.join(model_dir, "global.json"), "w", encoding="utf-8") as fh:
+                json.dump(payload, fh, indent=2)
 
-    payload["groups"] = group_blocks
-    with open(os.path.join(model_dir, "global.json"), "w", encoding="utf-8") as fh:
-        json.dump(payload, fh, indent=2)
     return payload
 
 
