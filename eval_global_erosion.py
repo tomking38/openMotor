@@ -171,14 +171,9 @@ def main(argv: List[str] | None = None) -> int:
         return 2
 
     agg = aggregate_metrics(rows)
-    _write_csv(os.path.join(args.out, "per_motor.csv"), rows)
-    plot_global_summary(
-        os.path.join(args.out, "summary.png"),
-        rows,
-        model="constantScale",
-        global_value=args.coeff,
-        param="erosion_coeff",
-    )
+    out_dir = os.path.abspath(args.out)
+    os.makedirs(out_dir, exist_ok=True)
+    _write_csv(os.path.join(out_dir, "per_motor.csv"), rows)
     summary = {
         "erosion_model": "constantScale",
         "erosion_coeff": args.coeff,
@@ -187,15 +182,27 @@ def main(argv: List[str] | None = None) -> int:
         "failures": failures,
         "weights": weights,
     }
-    with open(os.path.join(args.out, "summary.json"), "w", encoding="utf-8") as fh:
+    with open(os.path.join(out_dir, "summary.json"), "w", encoding="utf-8") as fh:
         json.dump(summary, fh, indent=2)
+
+    summary_png = os.path.join(out_dir, "summary.png")
+    try:
+        plot_global_summary(
+            summary_png,
+            rows,
+            model="constantScale",
+            global_value=args.coeff,
+            param="erosion_coeff",
+        )
+    except OSError as e:
+        print("WARNING: could not write {}: {}".format(summary_png, e), flush=True)
 
     print(
         "\nDone. n={}  mean_rmse={:.4f}  mean_obj={:.4f}".format(
             agg["n"], agg["mean_rmse"], agg["mean_objective"]
         )
     )
-    print("Per-motor overlays under {}".format(os.path.abspath(args.out)))
+    print("Per-motor overlays under {}".format(out_dir))
     if failures:
         print("Failures ({}):".format(len(failures)))
         for f in failures:

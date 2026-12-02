@@ -82,11 +82,26 @@ def plot_global_summary(
     if not rows:
         return
 
+    out_path = os.path.abspath(out_path)
+    os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
+
     def col(key, default=np.nan):
-        return np.array([r.get(key, default) for r in rows], dtype=float)
+        vals = []
+        for r in rows:
+            v = r.get(key, default)
+            if v is None:
+                vals.append(np.nan)
+            else:
+                try:
+                    vals.append(float(v))
+                except (TypeError, ValueError):
+                    vals.append(np.nan)
+        return np.asarray(vals, dtype=float)
 
     rmse = col("rmse")
     labels = [r["designation"] for r in rows]
+    finite_rmse = rmse[np.isfinite(rmse)]
+    mean_rmse = float(np.mean(finite_rmse)) if len(finite_rmse) else float("nan")
 
     fig, axs = plt.subplots(2, 3, figsize=(14, 8))
     panels = [
@@ -98,10 +113,23 @@ def plot_global_summary(
         (axs[1, 2], col("final_d_throat_mm"), "Final Δthroat diameter (mm)"),
     ]
     for ax, x, xlab in panels:
-        ax.scatter(x, rmse, c=range(len(rows)), cmap="viridis")
-        for i, lab in enumerate(labels):
-            if len(rows) <= 40:
-                ax.annotate(lab, (x[i], rmse[i]), fontsize=7, xytext=(3, 3), textcoords="offset points")
+        mask = np.isfinite(x) & np.isfinite(rmse)
+        if not np.any(mask):
+            ax.set_xlabel(xlab)
+            ax.set_ylabel("Normalized thrust RMSE")
+            ax.text(0.5, 0.5, "no finite data", ha="center", va="center", transform=ax.transAxes)
+            continue
+        idx = np.nonzero(mask)[0]
+        ax.scatter(x[mask], rmse[mask], c=idx, cmap="viridis")
+        if len(rows) <= 40:
+            for i in idx:
+                ax.annotate(
+                    labels[i],
+                    (x[i], rmse[i]),
+                    fontsize=7,
+                    xytext=(3, 3),
+                    textcoords="offset points",
+                )
         ax.set_xlabel(xlab)
         ax.set_ylabel("Normalized thrust RMSE")
         ax.grid(alpha=0.3)
@@ -111,13 +139,17 @@ def plot_global_summary(
             model,
             param,
             global_value,
-            float(np.mean(rmse)),
+            mean_rmse,
             len(rows),
         )
     )
     fig.tight_layout()
-    fig.savefig(out_path, dpi=150)
+    # Windows can raise OSError(22) on some relative paths / locked files —
+    # write via a temp name in the same folder then replace.
+    tmp_path = out_path + ".tmp.png"
+    fig.savefig(tmp_path, dpi=150)
     plt.close(fig)
+    os.replace(tmp_path, out_path)
 
 
 def plot_group_bars(out_path: str, group_rows: List[Dict[str, Any]], *, title: str) -> None:
