@@ -54,11 +54,11 @@ To enable more by hand: fill `grains.*` and `nozzle.throat_in` / `exit_in` / `th
 After a batch run, drop A–F motors (or any list) and rebuild `summary.png` from the saved CSV/JSON:
 
 ```bash
-python -m erosion_fit.replot_summary --min-class G
+python replot_summary.py --min-class G
 ```
 
 That overwrites `summary.csv` / `summary.json` / `summary.png` and keeps a one-time `*.all_bak` backup. To write siblings instead:
 
 ```bash
-python -m erosion_fit.replot_summary --min-class G --suffix Gplus
+python replot_summary.py --min-class G --suffix Gplus
 ```
