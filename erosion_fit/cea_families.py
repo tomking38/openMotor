@@ -9,7 +9,10 @@
 
 Spread is computed on those fitted numbers (sample standard deviation, ddof=1)
 so a chemistry-aware scale can be compared with the legacy coefficient on a
-scale-free basis (CV and max/min). This module does not run simulations.
+scale-free basis (CV, geometric standard deviation, and max/min). GSD is
+``exp(std(ln(x)))`` on the positive values, which is not pulled around by a
+single linear outlier. The same statistics are also reported with bound-pinned
+fits removed. This module does not run simulations.
 """
 
 from __future__ import annotations
@@ -49,12 +52,36 @@ SPREAD_FIELDS = (
     "std",
     "iqr",
     "cv",
+    "gsd",
+    "min",
+    "max",
+    "ratio_max_min",
+    "n_ex_bound",
+    "median_ex_bound",
+    "cv_ex_bound",
+    "gsd_ex_bound",
+    "ratio_ex_bound",
+)
+
+_STAT_KEYS = (
+    "n",
+    "median",
+    "mean",
+    "std",
+    "iqr",
+    "cv",
+    "gsd",
     "min",
     "max",
     "ratio_max_min",
 )
 
-_STAT_KEYS = ("n", "median", "mean", "std", "iqr", "cv", "min", "max", "ratio_max_min")
+# Absolute tolerance of the log10 bracket, in decades (~0.023% relative).
+LOG10_XATOL = 1e-4
+# Near-bound band: within 10% of the bound in linear space, or within 0.05
+# decades. Exact hits are classified separately by ``bound_hit``.
+NEAR_BOUND_FRACTION = 0.10
+NEAR_BOUND_DECADES = 0.05
 
 
 @dataclass(frozen=True)
@@ -357,20 +384,73 @@ def parse_bounds(text: Optional[str], flag: str = "--bounds") -> Optional[Tuple[
     return lo, hi
 
 
-def bound_hit(value: float, bounds: Tuple[float, float]) -> str:
+def bound_hit(value: float, bounds: Tuple[float, float], *, search: str = "linear") -> str:
     """Return ``lower``, ``upper``, or ``''`` when a fit sits on a bound.
 
-    The tolerance matches ``fit_global_parameter`` (``xatol = max(hi * 1e-3, 1e-14)``),
-    so a value the bounded optimizer cannot distinguish from the bound is flagged.
+    ``search="linear"`` (the default) keeps the historical absolute tolerance
+    ``max(hi * 1e-3, 1e-14)``. Redline ``ke`` imports are judged with that
+    rule, so a value the old bracket could not tell from ``5e-8`` is still
+    rejected. ``search="log10"`` uses 1e-4 decades. A positive lower bound
+    does not treat the explicit ``0`` candidate as a pin.
     """
     lo, hi = float(bounds[0]), float(bounds[1])
     if not math.isfinite(value) or not (lo < hi):
         return ""
+    if search == "log10":
+        return _bound_hit_log10(value, lo, hi)
     tolerance = max(abs(hi) * 1e-3, 1e-14)
     if value <= lo + tolerance:
         return "lower"
     if value >= hi - tolerance:
         return "upper"
+    return ""
+
+
+def _within_decades(value: float, bound: float, decades: float) -> bool:
+    if value <= 0.0 or bound <= 0.0:
+        return False
+    return abs(math.log10(value) - math.log10(bound)) <= decades + 1e-15
+
+
+def _bound_hit_log10(value: float, lo: float, hi: float) -> str:
+    if value <= 0.0:
+        # ``0`` is the discrete no-erosion candidate, not a pin on a positive floor.
+        if lo <= 0.0:
+            return "lower"
+        return ""
+    if lo > 0.0 and _within_decades(value, lo, LOG10_XATOL):
+        return "lower"
+    if hi > 0.0 and _within_decades(value, hi, LOG10_XATOL):
+        return "upper"
+    return ""
+
+
+def bound_proximity(value: float, bounds: Tuple[float, float], *, search: str = "log10") -> str:
+    """Return ``lower``, ``upper``, ``near_lower``, ``near_upper``, or ``''``.
+
+    Exact hits use ``bound_hit``. A near hit is within 10% of a positive bound
+    in linear space or within 0.05 decades, whichever band is wider.
+    """
+    exact = bound_hit(value, bounds, search=search)
+    if exact:
+        return exact
+    lo, hi = float(bounds[0]), float(bounds[1])
+    if not math.isfinite(value) or value <= 0.0 or not (lo < hi):
+        return ""
+    near_lo = lo > 0.0 and (
+        value <= lo * (1.0 + NEAR_BOUND_FRACTION) or _within_decades(value, lo, NEAR_BOUND_DECADES)
+    )
+    near_hi = hi > 0.0 and (
+        value >= hi * (1.0 - NEAR_BOUND_FRACTION) or _within_decades(value, hi, NEAR_BOUND_DECADES)
+    )
+    if near_lo and near_hi:
+        d_lo = abs(math.log10(value) - math.log10(lo))
+        d_hi = abs(math.log10(value) - math.log10(hi))
+        return "near_lower" if d_lo <= d_hi else "near_upper"
+    if near_lo:
+        return "near_lower"
+    if near_hi:
+        return "near_upper"
     return ""
 
 
@@ -392,12 +472,29 @@ def _clean_values(values: Iterable[Any]) -> np.ndarray:
     return np.asarray(cleaned, dtype=float)
 
 
+def _gsd(arr: np.ndarray) -> float:
+    """Geometric standard deviation ``exp(std(ln x))`` on positive values.
+
+    Non-positive numbers have no logarithm, so they are left out of the GSD.
+    One positive value has GSD 1 (no geometric spread), matching a linear
+    sample standard deviation of 0.
+    """
+    positive = arr[np.isfinite(arr) & (arr > 0.0)]
+    n = int(positive.size)
+    if n == 0:
+        return float("nan")
+    if n == 1:
+        return 1.0
+    return float(np.exp(np.std(np.log(positive), ddof=1)))
+
+
 def spread_stats(values: Iterable[Any]) -> Dict[str, float]:
     """Descriptive spread of one fitted parameter.
 
     ``std`` is the sample standard deviation (ddof=1). With a single value,
     std and CV are 0. ``cv`` is std/mean. ``iqr`` is the 75th minus the 25th
     percentile. ``ratio_max_min`` is max/min (inf when min is 0 and max is not).
+    ``gsd`` is ``exp(std(ln x))`` over the positive values.
     """
     arr = _clean_values(values)
     n = int(arr.size)
@@ -425,10 +522,33 @@ def spread_stats(values: Iterable[Any]) -> Dict[str, float]:
         "std": std,
         "iqr": q75 - q25,
         "cv": cv,
+        "gsd": _gsd(arr),
         "min": vmin,
         "max": vmax,
         "ratio_max_min": ratio,
     }
+
+
+def _unpinned_values(values: Iterable[Any], pinned: Optional[Sequence[Any]]) -> List[float]:
+    """Drop values flagged as bound-pinned. ``pinned`` lines up with ``values``."""
+    if pinned is None:
+        cleaned = _clean_values(values)
+        return [float(item) for item in cleaned]
+    flags = list(pinned)
+    kept: List[float] = []
+    for index, value in enumerate(values):
+        if value is None:
+            continue
+        try:
+            number = float(value)
+        except (TypeError, ValueError):
+            continue
+        if not math.isfinite(number):
+            continue
+        if index < len(flags) and bool(flags[index]):
+            continue
+        kept.append(number)
+    return kept
 
 
 def spread_row(
@@ -438,8 +558,12 @@ def spread_row(
     quantity: str,
     scope: str,
     values: Iterable[Any],
+    pinned: Optional[Sequence[Any]] = None,
 ) -> Dict[str, Any]:
     stats = spread_stats(values)
+    # ``pinned is None`` means nothing was censored, so the ex-bound columns
+    # match the overall sample. An explicit mask drops exact bound hits.
+    extra = stats if pinned is None else spread_stats(_unpinned_values(values, pinned))
     row: Dict[str, Any] = {
         "chemistry": chemistry,
         "model": model,
@@ -448,6 +572,11 @@ def spread_row(
         "scope": scope,
     }
     row.update(stats)
+    row["n_ex_bound"] = extra["n"]
+    row["median_ex_bound"] = extra["median"]
+    row["cv_ex_bound"] = extra["cv"]
+    row["gsd_ex_bound"] = extra["gsd"]
+    row["ratio_ex_bound"] = extra["ratio_max_min"]
     return row
 
 
@@ -460,28 +589,57 @@ def build_spread_rows(
     ke_by_family: Sequence[float],
     ke_by_motor: Sequence[float],
     include_s: bool = True,
+    s_family_pinned: Optional[Sequence[Any]] = None,
+    s_motor_pinned: Optional[Sequence[Any]] = None,
+    ke_family_pinned: Optional[Sequence[Any]] = None,
+    ke_motor_pinned: Optional[Sequence[Any]] = None,
 ) -> List[Dict[str, Any]]:
-    """One model's S-vs-ke spread, family scope then motor scope."""
+    """One model's S-vs-ke spread, family scope then motor scope.
+
+    Optional ``*_pinned`` sequences are parallel to the value lists. ``True``
+    marks a fit that landed on a search bound so the ``ex_bound`` columns can
+    ignore it.
+    """
     rows: List[Dict[str, Any]] = []
     if include_s:
         rows.append(
             spread_row(
-                chemistry=chemistry, model=model, quantity="S", scope="family", values=s_by_family
+                chemistry=chemistry,
+                model=model,
+                quantity="S",
+                scope="family",
+                values=s_by_family,
+                pinned=s_family_pinned,
             )
         )
         rows.append(
             spread_row(
-                chemistry=chemistry, model=model, quantity="S", scope="motor", values=s_by_motor
+                chemistry=chemistry,
+                model=model,
+                quantity="S",
+                scope="motor",
+                values=s_by_motor,
+                pinned=s_motor_pinned,
             )
         )
     rows.append(
         spread_row(
-            chemistry=chemistry, model=model, quantity="ke", scope="family", values=ke_by_family
+            chemistry=chemistry,
+            model=model,
+            quantity="ke",
+            scope="family",
+            values=ke_by_family,
+            pinned=ke_family_pinned,
         )
     )
     rows.append(
         spread_row(
-            chemistry=chemistry, model=model, quantity="ke", scope="motor", values=ke_by_motor
+            chemistry=chemistry,
+            model=model,
+            quantity="ke",
+            scope="motor",
+            values=ke_by_motor,
+            pinned=ke_motor_pinned,
         )
     )
     return rows
@@ -510,6 +668,13 @@ def paired_comparisons(spread_rows: Sequence[Mapping[str, Any]]) -> List[Dict[st
             cv_ratio = cv_s / cv_ke
         else:
             cv_ratio = float("nan")
+
+        def _num(row: Mapping[str, Any], name: str) -> float:
+            try:
+                return float(row.get(name, float("nan")))
+            except (TypeError, ValueError):
+                return float("nan")
+
         out.append(
             {
                 "chemistry": key[0],
@@ -520,10 +685,20 @@ def paired_comparisons(spread_rows: Sequence[Mapping[str, Any]]) -> List[Dict[st
                 "cv_s": cv_s,
                 "cv_ke": cv_ke,
                 "cv_s_over_cv_ke": cv_ratio,
+                "gsd_s": _num(s_row, "gsd"),
+                "gsd_ke": _num(ke_row, "gsd"),
                 "iqr_s": s_row["iqr"],
                 "iqr_ke": ke_row["iqr"],
                 "ratio_s": s_row["ratio_max_min"],
                 "ratio_ke": ke_row["ratio_max_min"],
+                "n_s_ex_bound": _num(s_row, "n_ex_bound"),
+                "n_ke_ex_bound": _num(ke_row, "n_ex_bound"),
+                "cv_s_ex_bound": _num(s_row, "cv_ex_bound"),
+                "cv_ke_ex_bound": _num(ke_row, "cv_ex_bound"),
+                "gsd_s_ex_bound": _num(s_row, "gsd_ex_bound"),
+                "gsd_ke_ex_bound": _num(ke_row, "gsd_ex_bound"),
+                "ratio_s_ex_bound": _num(s_row, "ratio_ex_bound"),
+                "ratio_ke_ex_bound": _num(ke_row, "ratio_ex_bound"),
             }
         )
     return out
@@ -550,9 +725,9 @@ def _format_number(value: Any, kind: str) -> str:
 
 
 def _cell_kind(quantity: str, column: str) -> str:
-    if column == "n":
+    if column == "n" or column.startswith("n_"):
         return "n"
-    if column in ("cv", "ratio_max_min"):
+    if column in ("cv", "gsd", "ratio_max_min", "cv_ex_bound", "gsd_ex_bound", "ratio_ex_bound"):
         return "cv"
     if quantity == "ke":
         return "sci"
@@ -572,9 +747,14 @@ def format_spread_table(rows: Sequence[Mapping[str, Any]]) -> str:
         ("std", "std"),
         ("iqr", "IQR"),
         ("cv", "CV"),
+        ("gsd", "GSD"),
         ("min", "min"),
         ("max", "max"),
         ("ratio_max_min", "max/min"),
+        ("n_ex_bound", "N ex"),
+        ("cv_ex_bound", "CV ex"),
+        ("gsd_ex_bound", "GSD ex"),
+        ("ratio_ex_bound", "max/min ex"),
     ]
     rendered: List[List[str]] = []
     for row in rows:
@@ -604,15 +784,22 @@ def format_comparison_lines(comparisons: Sequence[Mapping[str, Any]]) -> List[st
         ratio = _format_number(row["cv_s_over_cv_ke"], "cv")
         lines.append(
             "{chemistry} {model} {scope}: CV(S)={cv_s}  CV(ke)={cv_ke}  "
-            "CV(S)/CV(ke)={ratio}  max/min(S)={rs}  max/min(ke)={rk}".format(
+            "CV(S)/CV(ke)={ratio}  GSD(S)={gsd_s}  GSD(ke)={gsd_ke}  "
+            "max/min(S)={rs}  max/min(ke)={rk}  "
+            "ex-bound CV(S)={cv_sx}  GSD(S)={gsd_sx}  max/min(S)={rsx}".format(
                 chemistry=row["chemistry"],
                 model=row["model"],
                 scope=row["scope"],
                 cv_s=_format_number(row["cv_s"], "cv"),
                 cv_ke=_format_number(row["cv_ke"], "cv"),
                 ratio=ratio,
+                gsd_s=_format_number(row.get("gsd_s"), "cv"),
+                gsd_ke=_format_number(row.get("gsd_ke"), "cv"),
                 rs=_format_number(row["ratio_s"], "cv"),
                 rk=_format_number(row["ratio_ke"], "cv"),
+                cv_sx=_format_number(row.get("cv_s_ex_bound"), "cv"),
+                gsd_sx=_format_number(row.get("gsd_s_ex_bound"), "cv"),
+                rsx=_format_number(row.get("ratio_s_ex_bound"), "cv"),
             )
         )
     return lines
@@ -628,6 +815,31 @@ def _markdown_table(headers: Sequence[str], rows: Sequence[Sequence[str]]) -> st
     return "\n".join([head, rule, *body])
 
 
+def _fit_where(row: Mapping[str, Any]) -> str:
+    """Motor designation, or the family name for a shared fit."""
+    if str(row.get("scope") or "") == "motor" and row.get("designation"):
+        return "{des} ({family})".format(
+            des=row.get("designation"),
+            family=row.get("family") or "",
+        )
+    return str(row.get("family") or row.get("designation") or "")
+
+
+def _bound_note(row: Mapping[str, Any], *, near: bool) -> str:
+    quantity = str(row.get("quantity") or "")
+    side = row.get("near_bound") if near else row.get("at_bound")
+    kind = "near the" if near else "at the"
+    return "- {chemistry} {model} {quantity} {where}: {value} {kind} {side} bound".format(
+        chemistry=row.get("chemistry", ""),
+        model=row.get("model", ""),
+        quantity=quantity,
+        where=_fit_where(row),
+        value=_format_number(row.get("value"), _cell_kind(quantity, "median")),
+        kind=kind,
+        side=side,
+    )
+
+
 def render_summary_markdown(
     *,
     config: Mapping[str, Any],
@@ -636,6 +848,7 @@ def render_summary_markdown(
     comparisons: Sequence[Mapping[str, Any]],
     family_fits: Sequence[Mapping[str, Any]],
     failures: Sequence[str],
+    motor_fits: Sequence[Mapping[str, Any]] = (),
 ) -> str:
     """Markdown report written next to the CSV outputs."""
     lines = [
@@ -649,7 +862,10 @@ def render_summary_markdown(
         "Per-family values are one shared parameter fit inside that family "
         "(not the mean of the per-motor fits). Per-motor values are independent "
         "fits. Spread uses the sample standard deviation (ddof=1). "
-        "CV = std/mean. max/min is the ratio of the largest fitted value to the smallest.",
+        "CV = std/mean. GSD = exp(std(ln x)) on the positive values. "
+        "max/min is the ratio of the largest fitted value to the smallest. "
+        "Columns marked ex-bound repeat CV, GSD, and max/min after dropping fits "
+        "that landed on a search bound.",
         "",
         "`ke` is fit once per chemistry. It does not depend on the empirical model, "
         "and the same `ke` spread is repeated beside each model.",
@@ -673,6 +889,7 @@ def render_summary_markdown(
         "timestep",
         "maxiter",
         "jobs",
+        "search",
         "s_bounds",
         "ke_bounds",
     ):
@@ -717,9 +934,14 @@ def render_summary_markdown(
             "std",
             "IQR",
             "CV",
+            "GSD",
             "min",
             "max",
             "max/min",
+            "N ex-bound",
+            "CV ex-bound",
+            "GSD ex-bound",
+            "max/min ex-bound",
         ]
         body = []
         for row in spread_rows:
@@ -737,9 +959,14 @@ def render_summary_markdown(
                     _format_number(row["std"], _cell_kind(quantity, "std")),
                     _format_number(row["iqr"], _cell_kind(quantity, "iqr")),
                     _format_number(row["cv"], "cv"),
+                    _format_number(row.get("gsd"), "cv"),
                     _format_number(row["min"], _cell_kind(quantity, "min")),
                     _format_number(row["max"], _cell_kind(quantity, "max")),
                     _format_number(row["ratio_max_min"], "cv"),
+                    _format_number(row.get("n_ex_bound"), "n"),
+                    _format_number(row.get("cv_ex_bound"), "cv"),
+                    _format_number(row.get("gsd_ex_bound"), "cv"),
+                    _format_number(row.get("ratio_ex_bound"), "cv"),
                 ]
             )
         lines.append(_markdown_table(headers, body))
@@ -756,8 +983,13 @@ def render_summary_markdown(
             "CV_S",
             "CV_ke",
             "CV_S/CV_ke",
+            "GSD_S",
+            "GSD_ke",
             "max/min_S",
             "max/min_ke",
+            "CV_S ex-bound",
+            "GSD_S ex-bound",
+            "max/min_S ex-bound",
         ]
         body = [
             [
@@ -769,8 +1001,13 @@ def render_summary_markdown(
                 _format_number(row["cv_s"], "cv"),
                 _format_number(row["cv_ke"], "cv"),
                 _format_number(row["cv_s_over_cv_ke"], "cv"),
+                _format_number(row.get("gsd_s"), "cv"),
+                _format_number(row.get("gsd_ke"), "cv"),
                 _format_number(row["ratio_s"], "cv"),
                 _format_number(row["ratio_ke"], "cv"),
+                _format_number(row.get("cv_s_ex_bound"), "cv"),
+                _format_number(row.get("gsd_s_ex_bound"), "cv"),
+                _format_number(row.get("ratio_s_ex_bound"), "cv"),
             ]
             for row in comparisons
         ]
@@ -784,10 +1021,13 @@ def render_summary_markdown(
         lines.append("No paired S and ke rows.")
     lines.extend(["", "## Per-family fitted values", ""])
     if family_fits:
-        headers = ["chemistry", "model", "quantity", "family", "n", "value", "mean_rmse"]
+        headers = ["chemistry", "model", "quantity", "family", "n", "value", "mean_rmse", "bound"]
         body = []
         for row in family_fits:
             quantity = str(row["quantity"])
+            flag = str(row.get("at_bound") or "")
+            if not flag and row.get("near_bound"):
+                flag = "near " + str(row.get("near_bound"))
             body.append(
                 [
                     str(row["chemistry"]),
@@ -797,33 +1037,38 @@ def render_summary_markdown(
                     _format_number(row["n_motors"], "n"),
                     _format_number(row["value"], _cell_kind(quantity, "median")),
                     _format_number(row["mean_rmse"], "g"),
+                    flag,
                 ]
             )
         lines.append(_markdown_table(headers, body))
     else:
         lines.append("No family fits.")
-    censored = [
-        row for row in family_fits if row.get("at_bound") in ("lower", "upper")
+    reported = list(family_fits) + list(motor_fits)
+    censored = [row for row in reported if row.get("at_bound") in ("lower", "upper")]
+    nearby = [
+        row
+        for row in reported
+        if row.get("at_bound") not in ("lower", "upper") and row.get("near_bound") in ("lower", "upper")
     ]
     if censored:
         lines.extend(["", "## Fits on a bound", ""])
         lines.append(
-            "These shared-parameter fits landed on a search bound, so the spread "
-            "uses a censored value. The bounds are the `fit_erosion_global.py` defaults "
-            "unless `--bounds` or `--ke-bounds` was set."
+            "These fits landed on a search bound, so the spread uses a censored value. "
+            "The ex-bound columns above leave them out. Bounds are the per-model "
+            "log10 defaults unless `--bounds` or `--ke-bounds` was set."
         )
         lines.append("")
         for row in censored:
-            lines.append(
-                "- {chemistry} {model} {quantity} {family}: {value} at the {side} bound".format(
-                    chemistry=row.get("chemistry", ""),
-                    model=row.get("model", ""),
-                    quantity=row.get("quantity", ""),
-                    family=row.get("family", ""),
-                    value=_format_number(row.get("value"), _cell_kind(str(row.get("quantity")), "median")),
-                    side=row.get("at_bound"),
-                )
-            )
+            lines.append(_bound_note(row, near=False))
+    if nearby:
+        lines.extend(["", "## Fits near a bound", ""])
+        lines.append(
+            "These fits are inside the bracket but within 10% of a bound in linear "
+            "space, or within 0.05 decades. They are not dropped from the ex-bound columns."
+        )
+        lines.append("")
+        for row in nearby:
+            lines.append(_bound_note(row, near=True))
     if failures:
         lines.extend(["", "## Failures", ""])
         for item in failures:

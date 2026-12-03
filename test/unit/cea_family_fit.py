@@ -246,6 +246,7 @@ class TestSpreadStats(unittest.TestCase):
         self.assertIn("Blue Thunder", text)
         self.assertIn("Fits on a bound", text)
         self.assertIn("Propellant X", text)
+        self.assertIn("GSD", text)
 
 
 class TestCliHelpers(unittest.TestCase):
@@ -321,6 +322,9 @@ class TestCliHelpers(unittest.TestCase):
         self.assertFalse(args.family_only)
         self.assertFalse(args.no_resume)
         self.assertIsNone(args.ke_from)
+        self.assertEqual(args.search, "log10")
+        self.assertFalse(args.replot_only)
+        self.assertFalse(args.skip_thrust_curves)
         self.assertIsNone(args.limit)
         self.assertTrue(args.catalog.endswith(os.path.join("erosion_fit", "motors.yaml")))
 
@@ -500,6 +504,10 @@ class TestCheckpointResume(unittest.TestCase):
         digest = settings_hash(task_settings(task))
         key = fit_key("cea", "constantScale", "motor", "H220T", digest)
         self.assertEqual(key, task_key(task))
+        self.assertIn("|log10|", key)
+        linear = dict(task)
+        linear["search"] = "linear"
+        self.assertNotEqual(task_key(task), task_key(linear))
 
         with tempfile.TemporaryDirectory() as directory:
             path = os.path.join(directory, "checkpoints.jsonl")
@@ -530,3 +538,243 @@ class TestCheckpointResume(unittest.TestCase):
 
         bad = {"value": 4.998e-08, "rmse": 0.0, "at_bound": "upper", "family": "Redline"}
         self.assertTrue(reject_saved_fit(bad, family="Redline", quantity="ke", bounds=(0.0, 5e-8)))
+        # The log10 ke interval is [1e-12, 5e-8]. The old pinned value is still
+        # inside the historical absolute tolerance of that upper bound.
+        self.assertTrue(
+            reject_saved_fit(
+                {"value": 4.998e-08, "rmse": 0.14, "at_bound": "", "family": "Redline"},
+                family="Redline",
+                quantity="ke",
+                bounds=(1e-12, 5e-8),
+            )
+        )
+
+
+class TestLogSearchAndSpread(unittest.TestCase):
+    def test_default_bounds_are_positive_and_model_specific(self):
+        from erosion_fit.global_fit import default_bounds, resolve_search_bounds
+
+        self.assertEqual(default_bounds("constantScale"), (1e-12, 5e-8))
+        self.assertEqual(default_bounds("bartz"), (1e-3, 100.0))
+        self.assertEqual(default_bounds("evansNonmetal"), (1e-2, 1000.0))
+        self.assertEqual(default_bounds("geisler"), (1e-2, 1000.0))
+        self.assertEqual(default_bounds("evansMetal"), (1e-2, 1000.0))
+        # A legacy (0, 50) override cannot be a log10 endpoint. The continuous
+        # search starts at the model floor and 0 stays a separate candidate.
+        self.assertEqual(resolve_search_bounds("geisler", (0.0, 50.0), "log10"), (1e-2, 50.0))
+        self.assertEqual(resolve_search_bounds("geisler", (1e-2, 1000.0), "linear"), (1e-2, 1000.0))
+
+    def test_log_search_finds_an_interior_minimum_and_can_pick_zero(self):
+        from erosion_fit.global_fit import minimize_on_scale
+
+        def bowl(value):
+            if value <= 0.0:
+                return 10.0
+            return (math.log10(value) - 1.0) ** 2
+
+        solved = minimize_on_scale(bowl, (1e-2, 1000.0), search="log10", maxiter=40, model="geisler")
+        self.assertFalse(solved["picked_zero"])
+        self.assertAlmostEqual(solved["value"], 10.0, delta=0.05)
+        self.assertEqual(solved["search_bounds"], (1e-2, 1000.0))
+
+        def prefer_zero(value):
+            return 0.0 if value == 0.0 else 1.0
+
+        solved = minimize_on_scale(prefer_zero, (1e-2, 1000.0), search="log10", maxiter=20, model="geisler")
+        self.assertTrue(solved["picked_zero"])
+        self.assertEqual(solved["value"], 0.0)
+
+    def test_near_bound_band_and_zero_is_not_a_pin(self):
+        from erosion_fit.cea_families import bound_proximity
+
+        bounds = (1e-2, 1000.0)
+        self.assertEqual(bound_proximity(1000.0, bounds, search="log10"), "upper")
+        self.assertEqual(bound_proximity(900.0, bounds, search="log10"), "near_upper")
+        self.assertEqual(bound_proximity(50.0, bounds, search="log10"), "")
+        self.assertEqual(bound_proximity(0.0105, bounds, search="log10"), "near_lower")
+        self.assertEqual(bound_proximity(1e-2, bounds, search="log10"), "lower")
+        self.assertEqual(bound_proximity(0.0, bounds, search="log10"), "")
+
+    def test_gsd_and_ex_bound_columns(self):
+        from erosion_fit.cea_families import spread_stats
+
+        values = [1.0, 2.0, 3.0, 4.0, 5.0]
+        stats = spread_stats(values)
+        logs = [math.log(value) for value in values]
+        mean = sum(logs) / len(logs)
+        var = sum((item - mean) ** 2 for item in logs) / (len(logs) - 1)
+        self.assertAlmostEqual(stats["gsd"], math.exp(math.sqrt(var)))
+        self.assertAlmostEqual(spread_stats([4.0])["gsd"], 1.0)
+        self.assertTrue(math.isnan(spread_stats([])["gsd"]))
+
+        rows = build_spread_rows(
+            chemistry="cea",
+            model="geisler",
+            s_by_family=[1.0, 2.0, 1000.0],
+            s_by_motor=[1.0, 2.0],
+            ke_by_family=[1e-10, 2e-10],
+            ke_by_motor=[1e-10],
+            s_family_pinned=[False, False, True],
+        )
+        family = rows[0]
+        self.assertEqual(family["n"], 3)
+        self.assertEqual(family["n_ex_bound"], 2)
+        self.assertAlmostEqual(family["ratio_ex_bound"], 2.0)
+        self.assertGreater(family["gsd"], 1.0)
+        text = render_summary_markdown(
+            config={"search": "log10"},
+            mapping_rows=[],
+            spread_rows=rows,
+            comparisons=paired_comparisons(rows),
+            family_fits=[
+                {
+                    "chemistry": "cea",
+                    "model": "geisler",
+                    "quantity": "S",
+                    "family": "Propellant X",
+                    "n_motors": 1,
+                    "value": 900.0,
+                    "mean_rmse": 0.2,
+                    "at_bound": "",
+                    "near_bound": "upper",
+                }
+            ],
+            failures=[],
+            motor_fits=[
+                {
+                    "chemistry": "cea",
+                    "model": "geisler",
+                    "quantity": "S",
+                    "scope": "motor",
+                    "family": "Propellant X",
+                    "designation": "M2050X-P",
+                    "n_motors": 1,
+                    "value": 1000.0,
+                    "mean_rmse": 0.2,
+                    "at_bound": "upper",
+                }
+            ],
+        )
+        self.assertIn("Fits near a bound", text)
+        self.assertIn("M2050X-P", text)
+        self.assertIn("GSD", text)
+
+    def test_checkpoint_jsonl_ke_import_skips_s_and_rejects_redline(self):
+        from erosion_fit.fit_checkpoint import load_ke_source, reject_saved_fit
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "checkpoints.jsonl")
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write(
+                    '{"key":"old","chemistry":"cea","model":"geisler","quantity":"S",'
+                    '"scope":"motor","name":"M2050X-P","value":50,"rmse":0.82,"at_bound":"upper"}\n'
+                )
+                handle.write(
+                    '{"key":"ke","chemistry":"cea","model":"constantScale","quantity":"ke",'
+                    '"scope":"motor","name":"H220T","family":"Blue Thunder","value":2.32e-10,'
+                    '"rmse":0.0595,"at_bound":""}\n'
+                )
+                handle.write(
+                    '{"key":"bad","chemistry":"cea","model":"constantScale","quantity":"ke",'
+                    '"scope":"family","name":"Redline","family":"Redline","value":4.998e-08,'
+                    '"rmse":0.1435,"at_bound":"upper"}\n'
+                )
+            rows, notes = load_ke_source(directory)
+        names = {(row["scope"], row["name"]) for row in rows}
+        self.assertIn(("motor", "H220T"), names)
+        self.assertIn(("family", "Redline"), names)
+        self.assertNotIn(("motor", "M2050X-P"), names)
+        self.assertTrue(any("checkpoint" in note for note in notes))
+        redline = next(row for row in rows if row["name"] == "Redline")
+        self.assertIn("upper bound", reject_saved_fit(redline, family="Redline", quantity="ke", bounds=(1e-12, 5e-8)))
+
+
+class TestDiagnosticFigures(unittest.TestCase):
+    def _write_tables(self, directory):
+        motor = os.path.join(directory, "per_motor.csv")
+        family = os.path.join(directory, "per_family.csv")
+        header = (
+            "chemistry,model,quantity,scope,family,designation,value,mean_rmse,"
+            "at_bound,near_bound,bound_lo,bound_hi,search\n"
+        )
+        with open(motor, "w", encoding="utf-8") as handle:
+            handle.write(header)
+            handle.write("cea,constantScale,ke,motor,Blue Thunder,H220T,2.3e-10,0.06,,,1e-12,5e-8,log10\n")
+            handle.write("cea,constantScale,ke,motor,Propellant X,M2050X-P,1.2e-9,0.11,,,1e-12,5e-8,log10\n")
+            handle.write("cea,bartz,S,motor,Blue Thunder,H220T,1.4,0.07,,,1e-3,100,log10\n")
+            handle.write("cea,bartz,S,motor,Propellant X,M2050X-P,12,0.15,,,1e-3,100,log10\n")
+            handle.write("cea,evansNonmetal,S,motor,Blue Thunder,H220T,40,0.08,,,1e-2,1000,log10\n")
+            handle.write("cea,evansNonmetal,S,motor,Propellant X,M2050X-P,900,0.22,,upper,1e-2,1000,log10\n")
+            handle.write("cea,geisler,S,motor,Blue Thunder,H220T,0,0.09,lower,,1e-2,1000,log10\n")
+            handle.write("cea,geisler,S,motor,Propellant X,M2050X-P,220,0.18,,,1e-2,1000,log10\n")
+        with open(family, "w", encoding="utf-8") as handle:
+            handle.write(header)
+            handle.write("cea,constantScale,ke,family,Blue Thunder,,7e-11,0.08,,,1e-12,5e-8,log10\n")
+            handle.write("cea,constantScale,ke,family,Propellant X,,8e-10,0.16,,,1e-12,5e-8,log10\n")
+            handle.write("cea,bartz,S,family,Blue Thunder,,1.6,0.08,,,1e-3,100,log10\n")
+            handle.write("cea,bartz,S,family,Propellant X,,9,0.16,,,1e-3,100,log10\n")
+            handle.write("cea,evansNonmetal,S,family,Blue Thunder,,35,0.09,,,1e-2,1000,log10\n")
+            handle.write("cea,evansNonmetal,S,family,Propellant X,,1000,0.40,upper,,1e-2,1000,log10\n")
+            handle.write("cea,geisler,S,family,Blue Thunder,,18,0.10,,,1e-2,1000,log10\n")
+            handle.write("cea,geisler,S,family,Propellant X,,240,0.19,,,1e-2,1000,log10\n")
+
+    def test_summary_and_thrust_figures_from_saved_rows(self):
+        import warnings
+
+        from erosion_fit.family_plotting import plot_family_sheet, plot_motor_thrust, write_summary_figures
+
+        with tempfile.TemporaryDirectory() as directory:
+            self._write_tables(directory)
+            with warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter("always")
+                paths = write_summary_figures(directory)
+                t = [0.0, 0.2, 0.5, 1.0, 1.4]
+                measured = [0.0, 400.0, 900.0, 700.0, 0.0]
+                curves = [
+                    {
+                        "kind": "baseline",
+                        "model": "constantScale",
+                        "value": 0.0,
+                        "ok": True,
+                        "rmse": 0.2,
+                        "t": t,
+                        "f": [0.0, 300.0, 700.0, 500.0, 0.0],
+                    },
+                    {
+                        "kind": "fit",
+                        "model": "geisler",
+                        "value": 220.0,
+                        "source": "motor",
+                        "ok": True,
+                        "rmse": 0.08,
+                        "t": t,
+                        "f": [0.0, 390.0, 880.0, 690.0, 0.0],
+                    },
+                ]
+                motor_path = os.path.join(directory, "M2050X-P.png")
+                sheet_path = os.path.join(directory, "propellant_x.png")
+                plot_motor_thrust(
+                    motor_path,
+                    designation="M2050X-P",
+                    family="Propellant X",
+                    t_meas=t,
+                    f_meas=measured,
+                    curves=curves,
+                )
+                plot_family_sheet(
+                    sheet_path,
+                    family="Propellant X",
+                    motors=[
+                        {"designation": "M2050X-P", "t_meas": t, "f_meas": measured, "curves": curves},
+                        {"designation": "K1103X", "t_meas": t, "f_meas": measured, "curves": curves},
+                    ],
+                )
+            user_warnings = [item for item in caught if issubclass(item.category, UserWarning)]
+            self.assertEqual(user_warnings, [], [str(item.message) for item in user_warnings])
+            self.assertEqual(len(paths), 3)
+            for path in paths + [motor_path, sheet_path]:
+                self.assertTrue(os.path.isfile(path), path)
+                with open(path, "rb") as handle:
+                    self.assertEqual(handle.read(8), b"\x89PNG\r\n\x1a\n")
+                    handle.seek(0, os.SEEK_END)
+                    self.assertGreater(handle.tell(), 5000)

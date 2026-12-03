@@ -15,6 +15,9 @@ Examples (from the repo root):
     python3 erosion_fit/fit_erosion_cea_by_family.py --no-cea
     python3 erosion_fit/fit_erosion_cea_by_family.py --compare-baseline
     python3 erosion_fit/fit_erosion_cea_by_family.py --families "Blue Thunder" --limit 2
+    python3 erosion_fit/fit_erosion_cea_by_family.py --ke-from ke_constantScale_cea_log.txt
+    python3 erosion_fit/fit_erosion_cea_by_family.py --replot-only --output-dir erosion_fit/results/cea_by_family
+    python3 erosion_fit/fit_erosion_cea_by_family.py --replot-only --skip-thrust-curves
 """
 
 from __future__ import annotations
@@ -94,12 +97,21 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--bounds",
         default=None,
-        help="lo,hi for empirical S (erosion_scale). Model defaults match fit_erosion_global.py",
+        help=(
+            "lo,hi override for every empirical S (erosion_scale). "
+            "Defaults: bartz [1e-3, 100], evansNonmetal/geisler/evansMetal [1e-2, 1000]"
+        ),
     )
     parser.add_argument(
         "--ke-bounds",
         default=None,
-        help="lo,hi for ke (erosion_coeff). Default is the constantScale bound (0, 5e-8)",
+        help="lo,hi for ke (erosion_coeff). Default is [1e-12, 5e-8], and 0 is always checked",
+    )
+    parser.add_argument(
+        "--search",
+        choices=("log10", "linear"),
+        default="log10",
+        help="Optimize log10(parameter) (default) or the raw parameter. Both evaluate 0",
     )
     parser.add_argument("--timestep", type=float, default=0.001, help="Simulation timestep in seconds")
     parser.add_argument(
@@ -129,14 +141,43 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help=(
             "Reuse constantScale ke from a console log, per_motor.csv / per_family.csv, "
-            "or fit_erosion.py summary.csv. Redline values pinned at the upper bound are re-fitted."
+            "checkpoints.jsonl, or fit_erosion.py summary.csv. "
+            "Redline values pinned at the upper bound, and any RMSE of 0, are re-fitted."
         ),
+    )
+    parser.add_argument(
+        "--replot-only",
+        action="store_true",
+        help=(
+            "Redraw figures from an existing --output-dir. The three summary figures "
+            "do not simulate. Thrust curves are simulated from the saved parameters "
+            "unless --skip-thrust-curves is set."
+        ),
+    )
+    parser.add_argument(
+        "--skip-thrust-curves",
+        action="store_true",
+        help="Do not simulate or write per-motor and per-family thrust-curve figures",
     )
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.replot_only:
+        from erosion_fit.family_plotting import write_summary_figures
+
+        paths = write_summary_figures(args.output_dir)
+        for path in paths:
+            print(path, flush=True)
+        if len(paths) < 3:
+            print(f"Summary figures were not all written from {args.output_dir}", flush=True)
+            return 1
+        if args.skip_thrust_curves:
+            return 0
+        from erosion_fit.thrust_curves import replot_thrust_curves
+
+        return replot_thrust_curves(args)
     from erosion_fit.family_fit import execute
 
     return execute(args)
