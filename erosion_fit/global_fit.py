@@ -72,9 +72,13 @@ def prepare_case(
         )
     si = motor_to_si(entry, defaults)
     prop = propellant_from_designation(entry["designation"], entry.get("prop_info"))
-    meta = search_motor(entry["designation"], defaults.get("manufacturer", "AeroTech"))
+    meta = search_motor(
+        entry["designation"], defaults.get("manufacturer", "AeroTech"), cache_dir=cache_dir
+    )
     t_meas, f_meas, file_meta = download_samples(
-        meta["motorId"], prefer_source=defaults.get("curve_source", "mfr")
+        meta["motorId"],
+        prefer_source=defaults.get("curve_source", "mfr"),
+        cache_dir=cache_dir,
     )
     ms = measured_stats(t_meas, f_meas)
     if meta.get("totImpulseNs"):
@@ -125,6 +129,33 @@ def default_bounds(model: str) -> Tuple[float, float]:
     return (0.0, 50.0)
 
 
+def _failed_case_row(case: MotorCase, model: str, value: float, reason: str) -> Dict[str, Any]:
+    """A simulation that did not produce a thrust curve.
+
+    The objective matches ``metrics._degenerate_score`` so the optimizer walks
+    away from it instead of treating the failure as a perfect fit.
+    """
+    from .metrics import DEGENERATE_OBJECTIVE
+
+    penalty = DEGENERATE_OBJECTIVE
+    return {
+        "designation": case.designation,
+        "model": model,
+        param_name(model): float(value),
+        "erosion_coeff": float(value) if model == "constantScale" else 0.0,
+        "erosion_scale": float(value) if model != "constantScale" else 0.0,
+        "objective": penalty,
+        "rmse": penalty,
+        "err_impulse": penalty,
+        "err_burn_time": penalty,
+        "err_peak": penalty,
+        "degenerate": 1.0,
+        "failure": reason,
+        "prop_info": case.entry.get("prop_info"),
+        "propellant": propellant_name(case.prop),
+    }
+
+
 def evaluate_case(
     case: MotorCase,
     model: str,
@@ -132,12 +163,15 @@ def evaluate_case(
     weights: Optional[Dict[str, float]] = None,
     timestep: float = 0.001,
 ) -> Dict[str, Any]:
-    series, stats = run_sim(
-        case.si,
-        prop_props=case.prop,
-        timestep=timestep,
-        **_param_kwargs(model, value),
-    )
+    try:
+        series, stats = run_sim(
+            case.si,
+            prop_props=case.prop,
+            timestep=timestep,
+            **_param_kwargs(model, value),
+        )
+    except Exception as exc:  # noqa: BLE001
+        return _failed_case_row(case, model, value, "{}: {}".format(type(exc).__name__, exc))
     metrics = score(
         stats,
         case.meas_stats,

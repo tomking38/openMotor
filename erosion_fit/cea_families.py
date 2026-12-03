@@ -318,11 +318,12 @@ def resolve_chemistries(no_cea: bool, compare_baseline: bool) -> List[str]:
 
 
 def resolve_jobs(jobs: int, cpu_count: Optional[int] = None) -> int:
+    """Worker count. ``0`` means one process per CPU (at least 1)."""
     if jobs < 0:
         raise ValueError("--jobs must be >= 0")
     if jobs == 0:
         cpus = cpu_count if cpu_count is not None else (os.cpu_count() or 1)
-        return max(1, min(4, int(cpus)))
+        return max(1, int(cpus))
     return int(jobs)
 
 

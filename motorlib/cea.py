@@ -762,7 +762,36 @@ def _fraction(table: Mapping[str, Any], species: str, index: int) -> float:
         return 0.0
 
 
-def _station(sol, index: int) -> Dict[str, float]:
+def usable_gamma(gamma_equilibrium: float, gamma_frozen: float) -> Tuple[float, str]:
+    """Gamma for the ideal-rocket nozzle relations, which require γ > 1.
+
+    Shifting equilibrium reports CEA's isentropic exponent γ_s. Across a
+    condensed-phase boundary that exponent is not a gas heat-capacity ratio:
+    the equilibrium heat capacity spikes with the latent heat and γ_s can fall
+    through 1. Redline does this above about 6 MPa, where Tc sticks at 3100 K
+    on the MgO melt line (MgO(cr) and MgO(L) together, with a little Sr(OH)2)
+    and γ_s is about 0.99. The thrust coefficient divides by (γ − 1), so that
+    value makes the nozzle solve degenerate.
+
+    When γ_s is finite and greater than 1 it is used as-is. Otherwise the
+    frozen heat-capacity ratio cp/cv is used. That ratio stays above 1 for an
+    ideal gas and is the right substitute for the algebraic nozzle relations.
+    c* and temperature still come from the equilibrium solution. If cp/cv is
+    also unusable, the last resort is 1.2 so the algebra stays defined.
+
+    The second return value is ``equilibrium``, ``frozen``, or ``floor``.
+    """
+    def _ok(value: float) -> bool:
+        return math.isfinite(value) and value > 1.0
+
+    if _ok(gamma_equilibrium):
+        return float(gamma_equilibrium), "equilibrium"
+    if _ok(gamma_frozen):
+        return float(gamma_frozen), "frozen"
+    return 1.2, "floor"
+
+
+def _station(sol, index: int) -> Dict[str, Any]:
     """Chamber or throat scalars, with gas-phase mole fractions and total mass fractions."""
     mole = sol.mole_fractions
     mass = sol.mass_fractions
@@ -775,11 +804,14 @@ def _station(sol, index: int) -> Dict[str, float]:
     # gamma_s is the equilibrium isentropic exponent. With n_frz = 1 (frozen at
     # the chamber) CEA reports the frozen exponent here instead.
     gamma_s = float(sol.gamma_s[index])
+    gamma, gamma_source = usable_gamma(gamma_s, gamma_fr)
     condensed = min(1.0, max(0.0, 1.0 - gas_mass))
     return {
         "tc": float(sol.T[index]),
-        "gamma": gamma_s,
+        "gamma": gamma,
+        "gammaEquilibrium": gamma_s,
         "gammaFrozen": gamma_fr,
+        "gammaSource": gamma_source,
         # Gas molecular weight in g/mol, identical to kg/kmol. openMotor's
         # gasConstant is J/(kmol·K), so R/M stays in J/(kg·K).
         "molarMass": float(sol.MW[index]),
@@ -856,9 +888,42 @@ def _solve_grid(normalized: Sequence[Mapping[str, Any]], pressures_pa: np.ndarra
         chamber = _station(solution, 0)
         chamber["cstar"] = float(solution.c_star[0])
         throat = _station(solution, throat_index)
+        _note_gamma_fallback(warnings, float(pressure), chamber)
         chambers.append(chamber)
         throats.append(throat)
     return chambers, throats, warnings
+
+
+def _note_gamma_fallback(warnings: List[str], pressure: float, station: Mapping[str, Any]) -> None:
+    """Record when nozzle γ was not the equilibrium isentropic exponent."""
+    source = station.get("gammaSource") or "equilibrium"
+    if source == "equilibrium":
+        return
+    raw = station.get("gammaEquilibrium")
+    used = station.get("gamma")
+    try:
+        raw_text = f"{float(raw):.4f}"
+    except (TypeError, ValueError):
+        raw_text = "n/a"
+    try:
+        used_text = f"{float(used):.4f}"
+    except (TypeError, ValueError):
+        used_text = "n/a"
+    if source == "frozen":
+        detail = (
+            f"using the frozen heat-capacity ratio cp/cv = {used_text} so nozzle γ stays above 1. "
+            "γ_s can fall through 1 across a condensed-phase boundary, where the equilibrium "
+            "heat capacity is dominated by latent heat."
+        )
+    else:
+        detail = (
+            f"frozen cp/cv was also unusable, so nozzle γ was set to {used_text}. "
+            "The ideal-rocket relations need γ > 1."
+        )
+    warnings.append(
+        f"Equilibrium isentropic exponent γ_s={raw_text} is not greater than 1 "
+        f"at {pressure / 1e6:.3f} MPa; {detail}"
+    )
 
 
 class PressureTable:
@@ -899,6 +964,7 @@ def _column_matrix(chambers: Sequence[Mapping[str, float]],
     return {
         "tc": col(chambers, "tc"),
         "gamma": col(chambers, "gamma"),
+        "gammaEquilibrium": col(chambers, "gammaEquilibrium"),
         "gammaFrozen": col(chambers, "gammaFrozen"),
         "molarMass": col(chambers, "molarMass"),
         "mixtureMolarMass": col(chambers, "mixtureMolarMass"),
@@ -1077,4 +1143,7 @@ def format_preview(row: Mapping[str, Any]) -> str:
     mode = str(row.get("equilibrium") or "shifting")
     t0 = _fmt(row.get("initialTemperature"), ".2f", " K")
     footer = f"{mode} equilibrium, T0 {t0}, gas-phase X, total-stream Y. c* includes the efficiency factor."
-    return "\n".join((header, chamber, throat, footer))
+    lines = [header, chamber, throat, footer]
+    for warning in row.get("warnings") or []:
+        lines.append("Warning: " + str(warning))
+    return "\n".join(lines)

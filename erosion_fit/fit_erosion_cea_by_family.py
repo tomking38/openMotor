@@ -112,7 +112,25 @@ def build_parser() -> argparse.ArgumentParser:
         "--jobs",
         type=int,
         default=0,
-        help="Fit worker processes. 0 picks min(4, CPU count). 1 runs serially with per-trial progress",
+        help="Fit worker processes. 0 uses the CPU count. 1 runs serially with per-trial progress",
+    )
+    parser.add_argument(
+        "--family-only",
+        action="store_true",
+        help="Fit one shared parameter per propellant family and skip the per-motor fits",
+    )
+    parser.add_argument(
+        "--no-resume",
+        action="store_true",
+        help="Ignore checkpoints in the output directory and fit every selected motor again",
+    )
+    parser.add_argument(
+        "--ke-from",
+        default=None,
+        help=(
+            "Reuse constantScale ke from a console log, per_motor.csv / per_family.csv, "
+            "or fit_erosion.py summary.csv. Redline values pinned at the upper bound are re-fitted."
+        ),
     )
     return parser
 

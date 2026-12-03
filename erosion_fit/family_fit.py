@@ -13,7 +13,7 @@ import traceback
 import warnings
 from collections import defaultdict
 from dataclasses import replace
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 # One BLAS thread per process so a process pool does not oversubscribe, and so
 # fork() after NumPy starts is less likely to deadlock.
@@ -37,6 +37,7 @@ from erosion_fit.cea_families import (  # noqa: E402
     format_comparison_lines,
     format_spread_table,
     mapping_for_family,
+    normalize_family,
     paired_comparisons,
     parse_bounds,
     parse_family_list,
@@ -48,6 +49,17 @@ from erosion_fit.cea_families import (  # noqa: E402
     resolve_models,
     validate_preset_ids,
     write_csv,
+)
+from erosion_fit.fit_checkpoint import (  # noqa: E402
+    CheckpointStore,
+    chemistry_warning,
+    index_imports,
+    load_ke_source,
+    reject_saved_fit,
+    settings_hash,
+    task_key,
+    task_name,
+    task_settings,
 )
 from erosion_fit.global_fit import (  # noqa: E402
     ALL_MODELS,
@@ -349,9 +361,11 @@ def _tasks_for_quantity(
     weights: Dict[str, float],
     timestep: float,
     maxiter: int,
+    include_motors: bool = True,
 ) -> List[Dict[str, Any]]:
     tasks = []
-    for case in cases:
+    motor_cases: Sequence[MotorCase] = cases if include_motors else []
+    for case in motor_cases:
         mapping = mapping_for_family((case.entry or {}).get("prop_info"))
         family = str((case.entry or {}).get("prop_info") or "unknown")
         tasks.append(
@@ -391,7 +405,12 @@ def _tasks_for_quantity(
     return tasks
 
 
-def _run_tasks(tasks: List[Dict[str, Any]], jobs: int, recipes: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
+def _run_tasks(
+    tasks: List[Dict[str, Any]],
+    jobs: int,
+    recipes: Sequence[Dict[str, Any]],
+    on_done: Optional[Any] = None,
+) -> List[Dict[str, Any]]:
     if not tasks:
         return []
     if jobs <= 1 or len(tasks) == 1:
@@ -402,6 +421,8 @@ def _run_tasks(tasks: List[Dict[str, Any]], jobs: int, recipes: Sequence[Dict[st
             print(f"  [{index}/{len(tasks)}] {running['description']}", flush=True)
             result = _fit_task(running)
             _announce(result)
+            if on_done is not None and result.get("ok"):
+                on_done(task, result)
             results.append(result)
         return results
 
@@ -451,6 +472,8 @@ def _run_tasks(tasks: List[Dict[str, Any]], jobs: int, recipes: Sequence[Dict[st
             results[index] = result
             print(f"  [{done}/{len(tasks)}]", end=" ", flush=True)
             _announce(result)
+            if on_done is not None and result.get("ok"):
+                on_done(tasks[index], result)
     return [item for item in results if item is not None]
 
 
@@ -509,6 +532,145 @@ def _values(results: Sequence[Dict[str, Any]], *, quantity: str, scope: str, mod
         if meta["quantity"] == quantity and meta["scope"] == scope and meta["model"] == model:
             values.append(float(result["result"]["value"]))
     return values
+
+
+def _meta_from_task(task: Mapping[str, Any]) -> Dict[str, Any]:
+    return {
+        "chemistry": task["chemistry"],
+        "model": task["model"],
+        "quantity": task["quantity"],
+        "scope": task["scope"],
+        "family": task["family"],
+        "designation": task.get("designation") or "",
+        "motors": list(task["motors"]),
+        "preset_id": task.get("preset_id") or "",
+        "mapping_kind": task.get("mapping_kind") or "",
+        "description": task["description"],
+    }
+
+
+def _result_from_saved(task: Mapping[str, Any], record: Mapping[str, Any]) -> Dict[str, Any]:
+    """Turn a checkpoint or imported ke row into the dict ``_result_row`` expects."""
+    value = float(record["value"])
+    rmse = record.get("rmse", record.get("mean_rmse"))
+    objective = record.get("objective", record.get("mean_objective"))
+    try:
+        rmse_value = float(rmse) if rmse not in (None, "") else float("nan")
+    except (TypeError, ValueError):
+        rmse_value = float("nan")
+    try:
+        objective_value = float(objective) if objective not in (None, "") else float("nan")
+    except (TypeError, ValueError):
+        objective_value = float("nan")
+    n_motors = record.get("n_motors") or record.get("n") or len(task["motors"])
+    at_bound = str(record.get("at_bound") or "") or bound_hit(value, tuple(task["bounds"]))
+    param = "erosion_coeff" if task["quantity"] == "ke" else "erosion_scale"
+    return {
+        "ok": True,
+        "meta": _meta_from_task(task),
+        "result": {
+            "model": task["model"],
+            "param": param,
+            "value": value,
+            "n": int(n_motors or 1),
+            "mean_rmse": rmse_value,
+            "mean_objective": objective_value,
+            "baseline_objective": float("nan"),
+            "success": True,
+            "nfev": int(record.get("nfev") or 0),
+            "message": str(record.get("source") or "checkpoint"),
+            "at_bound": at_bound,
+        },
+    }
+
+
+def _checkpoint_payload(task: Mapping[str, Any], result: Mapping[str, Any], source: str) -> Dict[str, Any]:
+    fit = result["result"]
+    settings = task_settings(task)
+    return {
+        "key": task_key(task),
+        "chemistry": task["chemistry"],
+        "model": task["model"],
+        "quantity": task["quantity"],
+        "scope": task["scope"],
+        "name": task_name(task),
+        "family": task["family"],
+        "value": fit["value"],
+        "rmse": fit["mean_rmse"],
+        "objective": fit["mean_objective"],
+        "n_motors": fit["n"],
+        "nfev": fit.get("nfev") or 0,
+        "at_bound": fit.get("at_bound") or "",
+        "preset_id": task.get("preset_id") or "",
+        "motors": sorted(task["motors"]),
+        "settings": settings,
+        "settings_hash": settings_hash(settings),
+        "source": source,
+        "param": fit["param"],
+        "imported_chemistry": result.get("imported_chemistry") or "",
+    }
+
+
+def _take_reusable(
+    tasks: Sequence[Dict[str, Any]],
+    store: CheckpointStore,
+    imports: Dict[Tuple[str, str], Dict[str, Any]],
+    *,
+    quantity: str,
+) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    """Split tasks into ones still to run and results already on disk or imported."""
+    pending: List[Dict[str, Any]] = []
+    reused: List[Dict[str, Any]] = []
+    for task in tasks:
+        saved = store.get(task_key(task))
+        if saved is not None:
+            reason = reject_saved_fit(
+                saved, family=str(task["family"]), quantity=quantity, bounds=tuple(task["bounds"])
+            )
+            if not reason:
+                print(
+                    "  resume {desc}  value={value:.6g}  mean_rmse={rmse}".format(
+                        desc=task["description"],
+                        value=float(saved["value"]),
+                        rmse=saved.get("rmse"),
+                    ),
+                    flush=True,
+                )
+                reused.append(_result_from_saved(task, saved))
+                continue
+            print(f"  refit {task['description']}: checkpoint rejected ({reason})", flush=True)
+        if quantity == "ke" and imports:
+            if task["scope"] == "family":
+                lookup = ("family", normalize_family(str(task["family"])))
+            else:
+                lookup = ("motor", task_name(task).upper())
+            imported = imports.get(lookup)
+            if imported is not None:
+                reason = reject_saved_fit(
+                    imported,
+                    family=str(task["family"]),
+                    quantity="ke",
+                    bounds=tuple(task["bounds"]),
+                )
+                if reason:
+                    print(f"  refit {task['description']}: imported ke rejected ({reason})", flush=True)
+                else:
+                    print(
+                        "  import {desc}  value={value:.6g}  mean_rmse={rmse}  from {src}".format(
+                            desc=task["description"],
+                            value=float(imported["value"]),
+                            rmse=imported.get("rmse"),
+                            src=imported.get("source") or imported.get("origin") or "ke-from",
+                        ),
+                        flush=True,
+                    )
+                    result = _result_from_saved(task, imported)
+                    result["imported_chemistry"] = str(imported.get("chemistry") or "unknown")
+                    reused.append(result)
+                    store.append(_checkpoint_payload(task, result, source="import"))
+                    continue
+        pending.append(task)
+    return pending, reused
 
 
 def execute(args: Any) -> int:
@@ -585,6 +747,32 @@ def execute(args: Any) -> int:
     motor_fit_rows: List[Dict[str, Any]] = []
     mapping_rows: List[Dict[str, Any]] = []
     failures = list(prep_failures)
+    include_motors = not bool(getattr(args, "family_only", False))
+    if not include_motors:
+        print("Family-only: per-motor fits are skipped.", flush=True)
+
+    store = CheckpointStore(
+        os.path.join(output_dir, "checkpoints.jsonl"),
+        resume=not bool(getattr(args, "no_resume", False)),
+    )
+    if store.resume and store.records:
+        print(f"Resume: {len(store.records)} checkpoint(s) in {store.path}", flush=True)
+    elif not store.resume:
+        print("Resume disabled (--no-resume).", flush=True)
+
+    imported_rows: List[Dict[str, Any]] = []
+    ke_from = getattr(args, "ke_from", None)
+    if ke_from:
+        if not os.path.exists(ke_from):
+            print(f"No such --ke-from path: {ke_from}")
+            return 1
+        imported_rows, import_notes = load_ke_source(ke_from)
+        for note in import_notes:
+            print(note, flush=True)
+    imported_index = index_imports(imported_rows)
+
+    def _save_fit(task: Dict[str, Any], result: Dict[str, Any]) -> None:
+        store.append(_checkpoint_payload(task, result, source="fit"))
 
     for chemistry in chemistries:
         prepared: List[MotorCase] = []
@@ -611,6 +799,10 @@ def execute(args: Any) -> int:
             f"\n=== ke (constantScale) chemistry={chemistry} bounds={ke_bounds_use}",
             flush=True,
         )
+        if imported_rows:
+            warning = chemistry_warning(imported_rows, chemistry)
+            if warning:
+                print(warning, flush=True)
         ke_tasks = _tasks_for_quantity(
             prepared,
             chemistry=chemistry,
@@ -620,8 +812,14 @@ def execute(args: Any) -> int:
             weights=weights,
             timestep=float(args.timestep),
             maxiter=int(args.maxiter),
+            include_motors=include_motors,
         )
-        ke_results = _run_tasks(ke_tasks, jobs, recipes)
+        ke_pending, ke_reused = _take_reusable(ke_tasks, store, imported_index, quantity="ke")
+        print(
+            f"  ke fits: {len(ke_tasks)} total, {len(ke_reused)} reused, {len(ke_pending)} to run",
+            flush=True,
+        )
+        ke_results = ke_reused + _run_tasks(ke_pending, jobs, recipes, on_done=_save_fit)
         for result in ke_results:
             if not result.get("ok"):
                 failures.append(result["meta"]["description"] + ": " + result.get("error", ""))
@@ -645,8 +843,14 @@ def execute(args: Any) -> int:
                 weights=weights,
                 timestep=float(args.timestep),
                 maxiter=int(args.maxiter),
+                include_motors=include_motors,
             )
-            results = _run_tasks(tasks, jobs, recipes)
+            pending, reused = _take_reusable(tasks, store, {}, quantity="S")
+            print(
+                f"  S fits: {len(tasks)} total, {len(reused)} reused, {len(pending)} to run",
+                flush=True,
+            )
+            results = reused + _run_tasks(pending, jobs, recipes, on_done=_save_fit)
             for result in results:
                 if not result.get("ok"):
                     failures.append(result["meta"]["description"] + ": " + result.get("error", ""))
