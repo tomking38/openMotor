@@ -32,8 +32,11 @@ class Nozzle(PropertyCollection):
         self.props['erosionCoeff'] = FloatProperty(
             'Erosion Coeff (constantScale only)', 'm/(s*Pa)', 0, 1e6
         )
+        # Phenolic hobby nozzles need S of several hundred against the
+        # graphite-calibrated literature rates. 2000 leaves headroom past
+        # the ~500–600 scales seen on Evans / Geisler fits.
         self.props['erosionScale'] = FloatProperty(
-            'Erosion Scale (empirical models)', '', 0, 100
+            'Erosion Scale (empirical models)', '', 0, 2000
         )
         self.props['erosionOxidizerFraction'] = FloatProperty(
             'Effective Oxidizer Fraction (X_H2O / Y_ox)', '', 0, 1

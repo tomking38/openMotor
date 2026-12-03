@@ -1,9 +1,12 @@
 """Resume finished erosion fits and import previously printed ``ke`` values.
 
 A checkpoint is one JSON object per completed fit. The key mixes chemistry,
-model, scope, motor or family name, and a hash of the settings that change the
-answer (bounds, timestep, maxiter, weights, CEA preset, and the motors in the
-group). A rerun skips a key that is already on disk.
+model, scope, motor or family name, the search scale (``log10`` or ``linear``),
+and a hash of the settings that change the answer (requested bounds, the
+interval actually searched, timestep, maxiter, weights, CEA preset, and the
+motors in the group). A rerun skips a key that is already on disk. A previous
+linear ``(0, 50)`` checkpoint does not match a log10 key, so it is refit
+instead of reused.
 
 ``--ke-from`` reads ``ke`` without that hash. A console log, this script's
 CSV files, ``fit_erosion.py`` ``summary.csv``, and ``fit_erosion_global.py``
@@ -45,8 +48,15 @@ def settings_hash(settings: Mapping[str, Any]) -> str:
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:16]
 
 
-def fit_key(chemistry: str, model: str, scope: str, name: str, digest: str) -> str:
-    return "|".join((chemistry, model, scope, name, digest))
+def fit_key(
+    chemistry: str,
+    model: str,
+    scope: str,
+    name: str,
+    digest: str,
+    search: str = "log10",
+) -> str:
+    return "|".join((chemistry, model, scope, name, search or "log10", digest))
 
 
 def _canon(value: Any) -> Any:
@@ -64,8 +74,12 @@ def _canon(value: Any) -> Any:
 def task_settings(task: Mapping[str, Any]) -> Dict[str, Any]:
     bounds = task["bounds"]
     weights = task.get("weights") or {}
+    search = str(task.get("search") or "log10")
+    searched = task.get("search_bounds") or bounds
     return {
         "bounds": [float(bounds[0]), float(bounds[1])],
+        "search": search,
+        "search_bounds": [float(searched[0]), float(searched[1])],
         "timestep": float(task["timestep"]),
         "maxiter": int(task["maxiter"]),
         "weights": {str(key): float(weights[key]) for key in sorted(weights)},
@@ -81,12 +95,14 @@ def task_name(task: Mapping[str, Any]) -> str:
 
 
 def task_key(task: Mapping[str, Any]) -> str:
+    settings = task_settings(task)
     return fit_key(
         str(task["chemistry"]),
         str(task["model"]),
         str(task["scope"]),
         task_name(task),
-        settings_hash(task_settings(task)),
+        settings_hash(settings),
+        search=str(settings["search"]),
     )
 
 
@@ -270,7 +286,7 @@ def load_ke_source(path: str) -> Tuple[List[Dict[str, Any]], List[str]]:
         names = sorted(os.listdir(path))
         preferred = [
             name for name in names
-            if name in ("per_motor.csv", "per_family.csv", "summary.csv")
+            if name in ("per_motor.csv", "per_family.csv", "summary.csv", "checkpoints.jsonl")
             or name.endswith(".log")
             or name.endswith(".txt")
         ]
@@ -281,6 +297,12 @@ def load_ke_source(path: str) -> Tuple[List[Dict[str, Any]], List[str]]:
             rows.extend(found)
             notes.extend(extra)
         return rows, notes
+
+    if path.endswith(".jsonl"):
+        rows = parse_ke_checkpoints(path)
+        if rows:
+            return rows, [f"Parsed {len(rows)} ke value(s) from checkpoints {path}"]
+        return [], [f"No ke rows found in {path}"]
 
     with open(path, "r", encoding="utf-8", errors="replace") as handle:
         text = handle.read()
@@ -303,6 +325,72 @@ def load_ke_source(path: str) -> Tuple[List[Dict[str, Any]], List[str]]:
         }.get(kind, "CSV")
         return rows, [f"Parsed {len(rows)} ke value(s) from {label} {path}"]
     return [], [f"No ke rows found in {path}"]
+
+
+def parse_ke_checkpoints(path: str) -> List[Dict[str, Any]]:
+    """Read ``constantScale`` ``ke`` records out of ``checkpoints.jsonl``.
+
+    Empirical ``S`` rows are ignored. The last JSON object for a key is not
+    special here; ``index_imports`` keeps the last row for each motor or family.
+    """
+    rows: List[Dict[str, Any]] = []
+    with open(path, "r", encoding="utf-8") as handle:
+        for line in handle:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                payload = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if not isinstance(payload, dict):
+                continue
+            quantity = str(payload.get("quantity") or "")
+            model = str(payload.get("model") or "")
+            if quantity and quantity != "ke":
+                continue
+            if model and model != "constantScale":
+                continue
+            if quantity != "ke" and model != "constantScale":
+                continue
+            scope = str(payload.get("scope") or "")
+            name = str(payload.get("name") or payload.get("designation") or "")
+            if scope not in ("motor", "family") or not name:
+                continue
+            try:
+                value = float(payload["value"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            rmse = payload.get("rmse", payload.get("mean_rmse"))
+            try:
+                rmse_value = float(rmse) if rmse not in (None, "") else None
+            except (TypeError, ValueError):
+                rmse_value = None
+            n_motors = payload.get("n_motors")
+            try:
+                n_value = int(n_motors) if n_motors not in (None, "") else (1 if scope == "motor" else 0)
+            except (TypeError, ValueError):
+                n_value = 1 if scope == "motor" else 0
+            rows.append(
+                {
+                    "chemistry": str(payload.get("chemistry") or "unknown"),
+                    "model": "constantScale",
+                    "quantity": "ke",
+                    "scope": scope,
+                    "name": name,
+                    "family": str(payload.get("family") or (name if scope == "family" else "")),
+                    "value": value,
+                    "rmse": rmse_value,
+                    "objective": payload.get("objective"),
+                    "n_motors": n_value,
+                    "at_bound": str(payload.get("at_bound") or ""),
+                    "preset_id": str(payload.get("preset_id") or ""),
+                    "motors": [name] if scope == "motor" else [],
+                    "source": path,
+                    "origin": "checkpoint",
+                }
+            )
+    return rows
 
 
 def chemistry_warning(records: Sequence[Mapping[str, Any]], expected: str) -> str:

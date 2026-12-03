@@ -14,12 +14,15 @@ Per-motor ``fit_erosion.py`` is unchanged; this path is additive.
 
 from __future__ import annotations
 
+import math
 from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 import numpy as np
 from scipy.optimize import minimize_scalar
+
+from .cea_families import LOG10_XATOL
 
 from .catalog import enrich_from_pdfs, geometry_complete, motor_to_si
 from .metrics import score
@@ -122,11 +125,111 @@ def param_name(model: str) -> str:
     return "erosion_coeff" if model == "constantScale" else "erosion_scale"
 
 
+# Positive search intervals. ``0`` is not inside the log10 bracket (log10(0)
+# is undefined); ``fit_global_parameter`` still evaluates it and keeps it when
+# no erosion beats every positive trial. ``S`` stays the dimensionless
+# multiplier on the literature baseline in ``motorlib.erosion``.
+_MODEL_BOUNDS = {
+    "constantScale": (1e-12, 5e-8),
+    "bartz": (1e-3, 100.0),
+    "evansNonmetal": (1e-2, 1000.0),
+    "geisler": (1e-2, 1000.0),
+    "evansMetal": (1e-2, 1000.0),
+}
+
+
 def default_bounds(model: str) -> Tuple[float, float]:
-    if model == "constantScale":
-        return (0.0, 5e-8)
-    # Empirical scales: 0 = no erosion, up to aggressive phenolic multipliers
-    return (0.0, 50.0)
+    """Model-specific positive bounds for the log10 search."""
+    return _MODEL_BOUNDS.get(model or "constantScale", (1e-2, 1000.0))
+
+
+def resolve_search_bounds(
+    model: str,
+    bounds: Tuple[float, float],
+    search: str = "log10",
+) -> Tuple[float, float]:
+    """Interval actually passed to ``minimize_scalar``.
+
+    A non-positive lower bound cannot be a log10 endpoint. The continuous
+    search then starts at the model's positive floor (still below ``hi``)
+    and the caller evaluates ``0`` separately.
+    """
+    lo, hi = float(bounds[0]), float(bounds[1])
+    if not (math.isfinite(lo) and math.isfinite(hi) and lo < hi):
+        raise ValueError(f"bounds require finite lo < hi, got {(lo, hi)}")
+    if search != "log10" or lo > 0.0:
+        return (lo, hi)
+    floor = float(default_bounds(model)[0])
+    if not (0.0 < floor < hi):
+        floor = hi * 1e-6
+    return (floor, hi)
+
+
+def _value_key(value: float) -> float:
+    """Cache key with significant digits, not decimal places.
+
+    ``round(1e-12, 12)`` is ``0``, which would collapse the ke floor onto the
+    explicit zero-erosion candidate.
+    """
+    value = float(value)
+    if value == 0.0 or not math.isfinite(value):
+        return value
+    return float(f"{value:.12g}")
+
+
+def minimize_on_scale(
+    objective: Callable[[float], float],
+    bounds: Tuple[float, float],
+    *,
+    search: str = "log10",
+    maxiter: int = 25,
+    model: str = "",
+) -> Dict[str, Any]:
+    """Minimize ``objective`` on a linear or log10 bracket.
+
+    ``objective(0)`` is always evaluated. It replaces the bracket result when
+    it is strictly better, so a motor that wants no erosion can still select
+    ``0`` even though that point is outside the positive log10 interval.
+    """
+    search = (search or "log10").lower()
+    if search not in ("log10", "linear"):
+        raise ValueError(f"search must be 'log10' or 'linear', got {search!r}")
+    lo, hi = float(bounds[0]), float(bounds[1])
+    search_lo, search_hi = resolve_search_bounds(model, (lo, hi), search)
+    zero_objective = float(objective(0.0))
+    if search == "log10":
+        result = minimize_scalar(
+            lambda log_v: float(objective(10.0 ** float(log_v))),
+            bounds=(math.log10(search_lo), math.log10(search_hi)),
+            method="bounded",
+            options={"xatol": LOG10_XATOL, "maxiter": int(maxiter)},
+        )
+        candidate = 10.0 ** float(result.x)
+        xatol: float = LOG10_XATOL
+    else:
+        xatol = max(abs(search_hi) * 1e-3, 1e-14)
+        result = minimize_scalar(
+            lambda value: float(objective(float(value))),
+            bounds=(search_lo, search_hi),
+            method="bounded",
+            options={"xatol": xatol, "maxiter": int(maxiter)},
+        )
+        candidate = float(result.x)
+    candidate_objective = float(objective(candidate))
+    picked_zero = zero_objective < candidate_objective
+    return {
+        "value": 0.0 if picked_zero else float(candidate),
+        "candidate": float(candidate),
+        "picked_zero": picked_zero,
+        "search": search,
+        "bounds": (lo, hi),
+        "search_bounds": (float(search_lo), float(search_hi)),
+        "success": bool(result.success),
+        "message": str(result.message),
+        "nfev": int(getattr(result, "nfev", 0)),
+        "xatol": xatol,
+        "maxiter": int(maxiter),
+    }
 
 
 def _failed_case_row(case: MotorCase, model: str, value: float, reason: str) -> Dict[str, Any]:
@@ -277,8 +380,15 @@ def fit_global_parameter(
     timestep: float = 0.001,
     maxiter: int = 25,
     progress: Optional[Callable[[float, Dict[str, float]], None]] = None,
+    search: str = "log10",
 ) -> Dict[str, Any]:
-    """Optimise one shared parameter for ``model`` across ``cases``."""
+    """Optimise one shared parameter for ``model`` across ``cases``.
+
+    ``search="log10"`` (the default) runs ``minimize_scalar`` on
+    ``log10(parameter)`` inside the positive bounds and then keeps ``0`` when
+    that no-erosion evaluation is strictly better. ``search="linear"`` is the
+    previous absolute-tolerance bracket.
+    """
     if not cases:
         raise ValueError("No motor cases to fit")
     model = model or "constantScale"
@@ -288,7 +398,7 @@ def fit_global_parameter(
     cache: Dict[float, Dict[str, Any]] = {}
 
     def evaluate(value: float) -> Dict[str, Any]:
-        key = round(float(value), 12)
+        key = _value_key(value)
         if key in cache:
             return cache[key]
         rows = evaluate_many(cases, model, key, weights=weights, timestep=timestep)
@@ -316,24 +426,30 @@ def fit_global_parameter(
     def objective(v: float) -> float:
         return evaluate(float(v))["mean_objective"]
 
-    result = minimize_scalar(
+    solved = minimize_on_scale(
         objective,
-        bounds=bounds,
-        method="bounded",
-        options={"xatol": max(bounds[1] * 1e-3, 1e-14), "maxiter": maxiter},
+        bounds,
+        search=search,
+        maxiter=maxiter,
+        model=model,
     )
-    best = evaluate(float(result.x))
+    best = evaluate(float(solved["value"]))
     best["baseline"] = {
         "value": 0.0,
         "aggregate": baseline["aggregate"],
         "mean_objective": baseline["mean_objective"],
     }
     best["optimizer"] = {
-        "success": bool(result.success),
-        "message": str(result.message),
-        "nfev": int(getattr(result, "nfev", len(cache))),
-        "bounds": bounds,
+        "success": bool(solved["success"]),
+        "message": str(solved["message"]),
+        "nfev": int(solved["nfev"]),
+        "bounds": tuple(bounds),
+        "search_bounds": tuple(solved["search_bounds"]),
+        "search": solved["search"],
+        "xatol": solved["xatol"],
         "maxiter": maxiter,
+        "picked_zero": bool(solved["picked_zero"]),
+        "candidate": float(solved["candidate"]),
     }
     return best
 
@@ -348,6 +464,7 @@ def fit_by_group(
     min_group_size: int = 1,
     maxiter: int = 25,
     progress: Optional[Callable[[str, int, int, float, Dict[str, float]], None]] = None,
+    search: str = "log10",
 ) -> List[Dict[str, Any]]:
     """Run an independent global fit inside each group (e.g. nozzle family)."""
     groups: Dict[str, List[MotorCase]] = defaultdict(list)
@@ -384,6 +501,7 @@ def fit_by_group(
             timestep=timestep,
             maxiter=maxiter,
             progress=_group_progress,
+            search=search,
         )
         agg = fit["aggregate"]
         out.append(

@@ -40,7 +40,9 @@ Fits the same free parameters by `prop_info` family, with NASA CEA chemistry
 from the AeroTech surrogate presets in `motorlib/cea.py`. `S` is `erosion_scale`
 for the empirical models. `ke` is the `constantScale` `erosion_coeff`. The
 script prints the spread of those fitted values (N, median, mean, std, IQR,
-CV, min, max, max/min) across families and across motors.
+CV, GSD, min, max, max/min, and the same CV / GSD / max/min with bound-pinned
+fits removed) across families and across motors. The search is `log10` of the
+parameter, with an explicit check at 0 so a motor can still pick no erosion.
 
 ```bash
 python3 erosion_fit/fit_erosion_cea_by_family.py
@@ -49,9 +51,11 @@ python3 erosion_fit/fit_erosion_cea_by_family.py --no-cea
 python3 erosion_fit/fit_erosion_cea_by_family.py --compare-baseline
 python3 erosion_fit/fit_erosion_cea_by_family.py --families "Blue Thunder" --limit 2
 python3 erosion_fit/fit_erosion_cea_by_family.py --family-only
-python3 erosion_fit/fit_erosion_cea_by_family.py --ke-from ~/cea-ke-run.log
+python3 erosion_fit/fit_erosion_cea_by_family.py --ke-from ke_constantScale_cea_log.txt
 python3 erosion_fit/fit_erosion_cea_by_family.py --ke-from erosion_fit/results/cea_by_family
 python3 erosion_fit/fit_erosion_cea_by_family.py --no-resume
+python3 erosion_fit/fit_erosion_cea_by_family.py --replot-only --skip-thrust-curves
+python3 erosion_fit/fit_erosion_cea_by_family.py --replot-only
 ```
 
 The default is every enabled motor: one fit per motor and one shared fit per
@@ -59,24 +63,38 @@ propellant family (37 + 9 = 46 fits for each model, including `ke`).
 `--family-only` drops the per-motor fits. `--jobs` defaults to the CPU count.
 `--timestep` (0.001 s) and `--maxiter` (25) match `fit_erosion_global.py`.
 
+Default bounds are positive and model-specific: `ke` `[1e-12, 5e-8]`,
+`bartz` `[1e-3, 100]`, `evansNonmetal` / `geisler` / `evansMetal` `[1e-2, 1000]`.
+`--bounds` and `--ke-bounds` still override them. `--search linear` restores
+the old absolute bracket. Fits that land on a bound, or within 10% / 0.05
+decades of one, are flagged in the console, the CSVs, and `summary.md`.
+
 Each finished fit is appended to `checkpoints.jsonl` in the output directory.
-A rerun skips a fit whose chemistry, model, scope, name, bounds, timestep,
+The checkpoint key includes the search scale (`log10` or `linear`) and the
+bounds, so a rerun does not reuse a stale linear `(0, 50)` result. A rerun
+skips a fit whose chemistry, model, scope, name, search, bounds, timestep,
 maxiter, weights, CEA preset, and motor list are unchanged. `--no-resume`
 ignores that file.
 
 `--ke-from` reuses `constantScale` `ke` and still compares it with `S`. It
 accepts a saved console log (`done cea constantScale ke motor H220T
-erosion_coeff=...`), this script's `per_motor.csv` / `per_family.csv`,
-`fit_erosion.py` `summary.csv`, and `fit_erosion_global.py` `per_motor.csv`.
-Imports from legacy or unknown chemistry print a warning. A Redline `ke`
-pinned at the upper bound, or any fit with RMSE 0, is discarded and re-fitted:
-those came from equilibrium γ_s dropping below 1.
+erosion_coeff=...`, including `ke_constantScale_cea_log.txt`), this script's
+`per_motor.csv` / `per_family.csv`, `checkpoints.jsonl`, `fit_erosion.py`
+`summary.csv`, and `fit_erosion_global.py` `per_motor.csv`. Imports from
+legacy or unknown chemistry print a warning. A Redline `ke` pinned at the
+upper bound, or any fit with RMSE 0, is discarded and re-fitted: those came
+from equilibrium γ_s dropping below 1.
 
-CSV and `summary.md` land in `erosion_fit/results/cea_by_family/`. Families
-without a dedicated CEA preset are warned and stay on the legacy thermochemistry
-unless a fallback is documented in `erosion_fit/cea_families.py`. Thrust curves
-are cached under `erosion_fit_cache/thrustcurve/` so a rerun does not download
-them again.
+CSV, `summary.md`, and `figures/` land in `erosion_fit/results/cea_by_family/`.
+The three summary figures are `fig1_fitted_params_by_family.png`,
+`fig2_spread_and_rmse.png`, and `fig3_s_vs_ke_and_families.png`. Per-motor
+thrust overlays are `figures/thrust_curves/<motor>.png` and per-family contact
+sheets are `figures/thrust_curves_by_family/<family>.png`. `--replot-only`
+redraws all of them from the CSVs; `--skip-thrust-curves` redraws only the
+three summary figures and does not simulate. Families without a dedicated CEA
+preset are warned and stay on the legacy thermochemistry unless a fallback is
+documented in `erosion_fit/cea_families.py`. Thrust curves are cached under
+`erosion_fit_cache/thrustcurve/` so a rerun does not download them again.
 
 ## Quick start
 

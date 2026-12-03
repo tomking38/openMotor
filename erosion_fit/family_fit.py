@@ -32,6 +32,7 @@ from erosion_fit.cea_families import (  # noqa: E402
     DEFAULT_OUTPUT_DIR,
     apply_family_cea,
     bound_hit,
+    bound_proximity,
     build_spread_rows,
     filter_motors,
     format_comparison_lines,
@@ -67,6 +68,7 @@ from erosion_fit.global_fit import (  # noqa: E402
     default_bounds,
     fit_global_parameter,
     prepare_case,
+    resolve_search_bounds,
 )
 from erosion_fit.simulate import build_motor  # noqa: E402
 
@@ -134,10 +136,19 @@ def _fit_task(task: Dict[str, Any]) -> Dict[str, Any]:
                 weights=task["weights"],
                 timestep=float(task["timestep"]),
                 maxiter=int(task["maxiter"]),
+                search=str(task.get("search") or "log10"),
                 progress=progress if task.get("verbose") else None,
             )
         slim = _slim_fit(fit)
-        slim["at_bound"] = bound_hit(slim["value"], tuple(task["bounds"]))
+        search = str(fit["optimizer"].get("search") or task.get("search") or "log10")
+        searched = tuple(fit["optimizer"].get("search_bounds") or task.get("search_bounds") or task["bounds"])
+        status = bound_proximity(float(slim["value"]), searched, search=search)
+        slim["search"] = search
+        slim["bound_lo"] = float(searched[0])
+        slim["bound_hi"] = float(searched[1])
+        slim["at_bound"] = status if status in ("lower", "upper") else ""
+        slim["near_bound"] = "lower" if status == "near_lower" else "upper" if status == "near_upper" else ""
+        slim["bound_status"] = status
         return {"ok": True, "meta": meta, "result": slim}
     except Exception as exc:  # noqa: BLE001
         return {
@@ -324,6 +335,7 @@ def _make_task(
     maxiter: int,
     preset_id: str,
     mapping_kind: str,
+    search: str,
 ) -> Dict[str, Any]:
     motors = [case.designation for case in cases]
     designation = motors[0] if scope == "motor" and motors else ""
@@ -341,6 +353,8 @@ def _make_task(
         "designation": designation,
         "motors": motors,
         "bounds": bounds,
+        "search": search,
+        "search_bounds": resolve_search_bounds(model, bounds, search),
         "weights": weights,
         "timestep": timestep,
         "maxiter": maxiter,
@@ -361,6 +375,7 @@ def _tasks_for_quantity(
     weights: Dict[str, float],
     timestep: float,
     maxiter: int,
+    search: str,
     include_motors: bool = True,
 ) -> List[Dict[str, Any]]:
     tasks = []
@@ -382,6 +397,7 @@ def _tasks_for_quantity(
                 maxiter=maxiter,
                 preset_id=mapping.preset_id or "",
                 mapping_kind=mapping.kind if chemistry == "cea" else "legacy",
+                search=search,
             )
         )
     for label, _key, subset in _group_cases(cases):
@@ -400,6 +416,7 @@ def _tasks_for_quantity(
                 maxiter=maxiter,
                 preset_id=mapping.preset_id or "",
                 mapping_kind=mapping.kind if chemistry == "cea" else "legacy",
+                search=search,
             )
         )
     return tasks
@@ -483,8 +500,15 @@ def _announce(result: Dict[str, Any]) -> None:
         print(f"FAILED {meta['description']}: {result.get('error')}", flush=True)
         return
     fit = result["result"]
-    bound = fit.get("at_bound") or ""
-    suffix = f"  AT {bound.upper()} BOUND" if bound else ""
+    status = str(fit.get("bound_status") or "")
+    if not status and fit.get("at_bound"):
+        status = str(fit.get("at_bound"))
+    suffix = {
+        "upper": "  AT UPPER BOUND",
+        "lower": "  AT LOWER BOUND",
+        "near_upper": "  NEAR UPPER BOUND",
+        "near_lower": "  NEAR LOWER BOUND",
+    }.get(status, "")
     print(
         "done {desc}  {param}={value:.6g}  mean_rmse={rmse:.4f}  nfev={nfev}{suffix}".format(
             desc=meta["description"],
@@ -520,18 +544,31 @@ def _result_row(result: Dict[str, Any]) -> Dict[str, Any]:
         "cea_preset": meta["preset_id"],
         "cea_mapping": meta["mapping_kind"],
         "at_bound": fit.get("at_bound") or "",
+        "near_bound": fit.get("near_bound") or "",
+        "bound_lo": fit.get("bound_lo", ""),
+        "bound_hi": fit.get("bound_hi", ""),
+        "search": fit.get("search") or "",
     }
 
 
-def _values(results: Sequence[Dict[str, Any]], *, quantity: str, scope: str, model: str) -> List[float]:
-    values = []
+def _collect(
+    results: Sequence[Dict[str, Any]],
+    *,
+    quantity: str,
+    scope: str,
+    model: str,
+) -> Tuple[List[float], List[bool]]:
+    """Fitted values and whether each one is pinned on a search bound."""
+    values: List[float] = []
+    pinned: List[bool] = []
     for result in results:
         if not result.get("ok"):
             continue
         meta = result["meta"]
         if meta["quantity"] == quantity and meta["scope"] == scope and meta["model"] == model:
             values.append(float(result["result"]["value"]))
-    return values
+            pinned.append(str(result["result"].get("at_bound") or "") in ("lower", "upper"))
+    return values, pinned
 
 
 def _meta_from_task(task: Mapping[str, Any]) -> Dict[str, Any]:
@@ -563,7 +600,23 @@ def _result_from_saved(task: Mapping[str, Any], record: Mapping[str, Any]) -> Di
     except (TypeError, ValueError):
         objective_value = float("nan")
     n_motors = record.get("n_motors") or record.get("n") or len(task["motors"])
-    at_bound = str(record.get("at_bound") or "") or bound_hit(value, tuple(task["bounds"]))
+    search = str(task.get("search") or "log10")
+    searched = tuple(task.get("search_bounds") or task["bounds"])
+    saved_bound = str(record.get("at_bound") or "")
+    if saved_bound in ("lower", "upper"):
+        at_bound = saved_bound
+        status = saved_bound
+    else:
+        # Linear tolerance still catches a Redline ke the old bracket pinned,
+        # even when the saved row forgot to record at_bound.
+        at_bound = bound_hit(value, tuple(task["bounds"])) or bound_hit(value, searched, search=search)
+        status = bound_proximity(value, searched, search=search)
+        if at_bound in ("lower", "upper"):
+            status = at_bound
+    if status in ("near_lower", "near_upper") and at_bound not in ("lower", "upper"):
+        near_bound = "lower" if status == "near_lower" else "upper"
+    else:
+        near_bound = ""
     param = "erosion_coeff" if task["quantity"] == "ke" else "erosion_scale"
     return {
         "ok": True,
@@ -580,6 +633,11 @@ def _result_from_saved(task: Mapping[str, Any], record: Mapping[str, Any]) -> Di
             "nfev": int(record.get("nfev") or 0),
             "message": str(record.get("source") or "checkpoint"),
             "at_bound": at_bound,
+            "near_bound": near_bound,
+            "bound_status": status if status in ("lower", "upper", "near_lower", "near_upper") else "",
+            "bound_lo": float(searched[0]),
+            "bound_hi": float(searched[1]),
+            "search": search,
         },
     }
 
@@ -601,6 +659,8 @@ def _checkpoint_payload(task: Mapping[str, Any], result: Mapping[str, Any], sour
         "n_motors": fit["n"],
         "nfev": fit.get("nfev") or 0,
         "at_bound": fit.get("at_bound") or "",
+        "near_bound": fit.get("near_bound") or "",
+        "search": str(task.get("search") or fit.get("search") or ""),
         "preset_id": task.get("preset_id") or "",
         "motors": sorted(task["motors"]),
         "settings": settings,
@@ -673,6 +733,54 @@ def _take_reusable(
     return pending, reused
 
 
+def _write_figures(
+    output_dir: str,
+    args: Any,
+    *,
+    prepared_by_chemistry: Mapping[str, Sequence[MotorCase]],
+    recipes_by_chemistry: Mapping[str, Sequence[Dict[str, Any]]],
+    fit_rows: Sequence[Dict[str, Any]],
+    jobs: int,
+    weights: Dict[str, float],
+) -> None:
+    """Draw summary figures, then per-motor thrust overlays unless skipped."""
+    try:
+        from erosion_fit.family_plotting import write_summary_figures
+
+        for path in write_summary_figures(output_dir):
+            print(f"  {path}", flush=True)
+    except Exception as exc:  # noqa: BLE001
+        print(f"WARNING: diagnostic figures were not written: {exc}", flush=True)
+        traceback.print_exc()
+    if getattr(args, "skip_thrust_curves", False):
+        print("Thrust-curve figures skipped (--skip-thrust-curves).", flush=True)
+        return
+    if not fit_rows or not prepared_by_chemistry:
+        print("WARNING: no fitted motors to plot as thrust curves.", flush=True)
+        return
+    try:
+        from erosion_fit.thrust_curves import write_thrust_curve_figures
+
+        several = len(prepared_by_chemistry) > 1
+        for chemistry, prepared in prepared_by_chemistry.items():
+            rows = [row for row in fit_rows if str(row.get("chemistry") or chemistry) == chemistry]
+            written = write_thrust_curve_figures(
+                output_dir,
+                prepared,
+                rows,
+                jobs=jobs,
+                weights=weights,
+                timestep=float(args.timestep),
+                chemistry=chemistry,
+                recipes=list(recipes_by_chemistry.get(chemistry) or []),
+                disambiguate=several,
+            )
+            print(f"  thrust curves ({chemistry}): {len(written)} file(s)", flush=True)
+    except Exception as exc:  # noqa: BLE001
+        print(f"WARNING: thrust-curve figures were not written: {exc}", flush=True)
+        traceback.print_exc()
+
+
 def execute(args: Any) -> int:
     """Fit S and ke and write the spread tables. ``args`` is an argparse namespace."""
     missing = validate_preset_ids()
@@ -688,6 +796,9 @@ def execute(args: Any) -> int:
         s_bounds = parse_bounds(args.bounds, "--bounds")
         ke_bounds = parse_bounds(args.ke_bounds, "--ke-bounds")
         jobs = resolve_jobs(int(args.jobs))
+        search = str(getattr(args, "search", None) or "log10").lower()
+        if search not in ("log10", "linear"):
+            raise ValueError("--search must be log10 or linear")
     except ValueError as exc:
         print(str(exc))
         return 1
@@ -732,9 +843,11 @@ def execute(args: Any) -> int:
     print("Families: {}".format(", ".join(family_names)), flush=True)
     print(
         "S = erosion_scale (empirical). ke = constantScale erosion_coeff. "
-        "Same objective and default bounds as fit_erosion_global.py. jobs={}".format(jobs),
+        "Search={search} (0 is always evaluated). jobs={jobs}".format(search=search, jobs=jobs),
         flush=True,
     )
+    if s_bounds is not None:
+        print(f"S bounds override {s_bounds} applies to every empirical model.", flush=True)
 
     print("Preparing motor cases (geometry + thrustcurve)...", flush=True)
     cases, prep_failures = _load_cases(motors, defaults, args.cache)
@@ -774,10 +887,14 @@ def execute(args: Any) -> int:
     def _save_fit(task: Dict[str, Any], result: Dict[str, Any]) -> None:
         store.append(_checkpoint_payload(task, result, source="fit"))
 
+    prepared_by_chemistry: Dict[str, List[MotorCase]] = {}
+    recipes_by_chemistry: Dict[str, List[Dict[str, Any]]] = {}
+
     for chemistry in chemistries:
         prepared: List[MotorCase] = []
         for case in cases:
             prepared.append(_with_chemistry(case, chemistry))
+        prepared_by_chemistry[chemistry] = prepared
         rows = _mapping_rows(prepared, chemistry)
         mapping_rows.extend(rows)
         _print_mapping(rows, chemistry)
@@ -792,11 +909,14 @@ def execute(args: Any) -> int:
                 print(f"CEA setup failed: {exc}", flush=True)
                 traceback.print_exc()
                 return 2
+        recipes_by_chemistry[chemistry] = recipes
 
         # ke is independent of the empirical model. Fit it once per chemistry.
         ke_bounds_use = _bounds_for("constantScale", s_bounds, ke_bounds)
+        ke_interval = resolve_search_bounds("constantScale", ke_bounds_use, search)
         print(
-            f"\n=== ke (constantScale) chemistry={chemistry} bounds={ke_bounds_use}",
+            f"\n=== ke (constantScale) chemistry={chemistry} search={search} "
+            f"bounds={ke_bounds_use} interval={ke_interval}",
             flush=True,
         )
         if imported_rows:
@@ -812,6 +932,7 @@ def execute(args: Any) -> int:
             weights=weights,
             timestep=float(args.timestep),
             maxiter=int(args.maxiter),
+            search=search,
             include_motors=include_motors,
         )
         ke_pending, ke_reused = _take_reusable(ke_tasks, store, imported_index, quantity="ke")
@@ -833,7 +954,12 @@ def execute(args: Any) -> int:
         empirical = [model for model in models if quantity_for_model(model) == "S"]
         for model in empirical:
             bounds = _bounds_for(model, s_bounds, ke_bounds)
-            print(f"\n=== S ({model}) chemistry={chemistry} bounds={bounds}", flush=True)
+            interval = resolve_search_bounds(model, bounds, search)
+            print(
+                f"\n=== S ({model}) chemistry={chemistry} search={search} "
+                f"bounds={bounds} interval={interval}",
+                flush=True,
+            )
             tasks = _tasks_for_quantity(
                 prepared,
                 chemistry=chemistry,
@@ -843,6 +969,7 @@ def execute(args: Any) -> int:
                 weights=weights,
                 timestep=float(args.timestep),
                 maxiter=int(args.maxiter),
+                search=search,
                 include_motors=include_motors,
             )
             pending, reused = _take_reusable(tasks, store, {}, quantity="S")
@@ -860,33 +987,57 @@ def execute(args: Any) -> int:
                     motor_fit_rows.append(row)
                 else:
                     family_fit_rows.append(row)
+            s_family, s_family_pin = _collect(results, quantity="S", scope="family", model=model)
+            s_motor, s_motor_pin = _collect(results, quantity="S", scope="motor", model=model)
+            ke_family, ke_family_pin = _collect(
+                ke_results, quantity="ke", scope="family", model="constantScale"
+            )
+            ke_motor, ke_motor_pin = _collect(
+                ke_results, quantity="ke", scope="motor", model="constantScale"
+            )
             spread_rows.extend(
                 build_spread_rows(
                     chemistry=chemistry,
                     model=model,
-                    s_by_family=_values(results, quantity="S", scope="family", model=model),
-                    s_by_motor=_values(results, quantity="S", scope="motor", model=model),
-                    ke_by_family=_values(ke_results, quantity="ke", scope="family", model="constantScale"),
-                    ke_by_motor=_values(ke_results, quantity="ke", scope="motor", model="constantScale"),
+                    s_by_family=s_family,
+                    s_by_motor=s_motor,
+                    ke_by_family=ke_family,
+                    ke_by_motor=ke_motor,
                     include_s=True,
+                    s_family_pinned=s_family_pin,
+                    s_motor_pinned=s_motor_pin,
+                    ke_family_pinned=ke_family_pin,
+                    ke_motor_pinned=ke_motor_pin,
                 )
             )
 
         if "constantScale" in models:
+            ke_family, ke_family_pin = _collect(
+                ke_results, quantity="ke", scope="family", model="constantScale"
+            )
+            ke_motor, ke_motor_pin = _collect(
+                ke_results, quantity="ke", scope="motor", model="constantScale"
+            )
             spread_rows.extend(
                 build_spread_rows(
                     chemistry=chemistry,
                     model="constantScale",
                     s_by_family=[],
                     s_by_motor=[],
-                    ke_by_family=_values(ke_results, quantity="ke", scope="family", model="constantScale"),
-                    ke_by_motor=_values(ke_results, quantity="ke", scope="motor", model="constantScale"),
+                    ke_by_family=ke_family,
+                    ke_by_motor=ke_motor,
                     include_s=False,
+                    ke_family_pinned=ke_family_pin,
+                    ke_motor_pinned=ke_motor_pin,
                 )
             )
 
     comparisons = paired_comparisons(spread_rows)
-    print("\nS vs ke spread (std = sample std, ddof=1; CV = std/mean)", flush=True)
+    print(
+        "\nS vs ke spread (std = sample std, ddof=1; CV = std/mean; "
+        "GSD = exp(std(ln x)) on positive values)",
+        flush=True,
+    )
     print(
         "ke is constantScale erosion_coeff and is repeated beside each empirical model.",
         flush=True,
@@ -919,8 +1070,15 @@ def execute(args: Any) -> int:
         "timestep": args.timestep,
         "maxiter": args.maxiter,
         "jobs": jobs,
-        "s_bounds": s_bounds if s_bounds is not None else "model default (fit_erosion_global.py)",
-        "ke_bounds": ke_bounds if ke_bounds is not None else "constantScale default (0, 5e-8)",
+        "search": search,
+        "s_bounds": (
+            s_bounds
+            if s_bounds is not None
+            else "bartz [1e-3, 100], evansNonmetal/geisler/evansMetal [1e-2, 1000]"
+        ),
+        "ke_bounds": (
+            ke_bounds if ke_bounds is not None else "[1e-12, 5e-8], plus an explicit check at 0"
+        ),
         "output_dir": os.path.abspath(output_dir),
     }
     # Family section of the markdown is the shared-parameter fits only.
@@ -931,13 +1089,50 @@ def execute(args: Any) -> int:
         comparisons=comparisons,
         family_fits=family_fit_rows,
         failures=failures,
+        motor_fits=motor_fit_rows,
     )
     summary_path = os.path.join(output_dir, "summary.md")
     with open(summary_path, "w", encoding="utf-8") as handle:
         handle.write(markdown)
 
+    pinned = [row for row in motor_fit_rows + family_fit_rows if row.get("at_bound") in ("lower", "upper")]
+    nearby = [
+        row
+        for row in motor_fit_rows + family_fit_rows
+        if row.get("at_bound") not in ("lower", "upper") and row.get("near_bound") in ("lower", "upper")
+    ]
+    if pinned or nearby:
+        print(
+            f"\nBound warnings: {len(pinned)} pinned, {len(nearby)} near a bound "
+            "(see summary.md).",
+            flush=True,
+        )
+        for row in pinned + nearby:
+            where = row.get("designation") or row.get("family")
+            side = row.get("at_bound") or ("near " + str(row.get("near_bound")))
+            print(
+                "  {chem} {model} {scope} {where}: {value:.6g} {side}".format(
+                    chem=row.get("chemistry"),
+                    model=row.get("model"),
+                    scope=row.get("scope"),
+                    where=where,
+                    value=float(row.get("value") or 0.0),
+                    side=side,
+                ),
+                flush=True,
+            )
+
     print(f"\nWrote {os.path.abspath(output_dir)}", flush=True)
     print(f"  {summary_path}", flush=True)
+    _write_figures(
+        output_dir,
+        args,
+        prepared_by_chemistry=prepared_by_chemistry,
+        recipes_by_chemistry=recipes_by_chemistry,
+        fit_rows=motor_fit_rows + family_fit_rows,
+        jobs=jobs,
+        weights=weights,
+    )
     if failures:
         print(f"\nFailures ({len(failures)}):", flush=True)
         for item in failures:
