@@ -111,6 +111,17 @@ class TestCeaCatalog(unittest.TestCase):
         self.assertTrue(all("SDS surrogate" in preset["label"] for preset in surrogates))
         self.assertIn("proprietary", surrogates[0]["notes"].lower())
 
+    def test_usable_gamma_falls_back_when_equilibrium_exponent_is_not_physical(self):
+        value, source = cea_mod.usable_gamma(1.21, 1.19)
+        self.assertEqual(source, "equilibrium")
+        self.assertAlmostEqual(value, 1.21)
+        value, source = cea_mod.usable_gamma(0.989, 1.192)
+        self.assertEqual(source, "frozen")
+        self.assertAlmostEqual(value, 1.192)
+        value, source = cea_mod.usable_gamma(float("nan"), 0.5)
+        self.assertEqual(source, "floor")
+        self.assertGreater(value, 1.0)
+
     def test_custom_formula_parser(self):
         formula = cea_mod.parse_formula("C=7.075 H=10.65 O=0.223 N=0.063")
         self.assertAlmostEqual(formula["C"], 7.075)
@@ -140,6 +151,23 @@ class TestCeaEquilibrium(unittest.TestCase):
         # K2CO3 and other condensed potassium salts are a large part of the stream.
         self.assertGreater(row["condensedMassFraction"], 0.2)
         self.assertLess(row["condensedMassFraction"], 0.8)
+
+    def test_redline_shifting_gamma_stays_above_one(self):
+        # Above ~6 MPa the Redline surrogate sits on the MgO melt line (Tc pinned
+        # at 3100 K) and CEA's equilibrium isentropic exponent falls below 1.
+        # Nozzle algebra uses the frozen cp/cv there, and the table says so.
+        cea_mod.clear_cache()
+        recipe = _recipe("at-redline")
+        table = cea_mod.build_pressure_table(recipe)
+        self.assertGreater(float(table.columns["gamma"].min()), 1.0)
+        row = table.interpolate(cea_mod.P_REF_PA)
+        self.assertGreater(row["gamma"], 1.05)
+        self.assertLess(row["gamma"], 1.30)
+        self.assertLess(row["gammaEquilibrium"], 1.0)
+        self.assertTrue(any("not greater than 1" in note for note in table.warnings))
+        self.assertTrue(any("cp/cv" in note for note in table.warnings))
+        preview = cea_mod.format_preview(cea_mod.evaluate(recipe, cea_mod.P_REF_PA))
+        self.assertIn("Warning:", preview)
 
     def test_blue_thunder_surrogate_matches_reference_sweep(self):
         # Chamber gas-phase X_H2O at 1000 psi from the verified family sweep.

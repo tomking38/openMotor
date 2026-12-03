@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import json
+import os
 import time
 import urllib.error
 import urllib.request
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Optional, Tuple
 
 import numpy as np
 
@@ -37,7 +38,39 @@ def _post(path: str, body: Dict[str, Any]) -> Dict[str, Any]:
         raise
 
 
-def search_motor(designation: str, manufacturer: str = "AeroTech") -> Dict[str, Any]:
+def _cache_path(cache_dir: Optional[str], kind: str, key: str) -> Optional[str]:
+    if not cache_dir:
+        return None
+    safe = "".join(ch if ch.isalnum() or ch in "._-" else "_" for ch in key)
+    folder = os.path.join(cache_dir, "thrustcurve")
+    return os.path.join(folder, f"{kind}_{safe}.json")
+
+
+def _read_cache(path: Optional[str]) -> Optional[Dict[str, Any]]:
+    if not path or not os.path.isfile(path):
+        return None
+    with open(path, "r", encoding="utf-8") as handle:
+        payload = json.load(handle)
+    return payload if isinstance(payload, dict) else None
+
+
+def _write_cache(path: Optional[str], payload: Dict[str, Any]) -> None:
+    if not path:
+        return
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(payload, handle)
+
+
+def search_motor(
+    designation: str,
+    manufacturer: str = "AeroTech",
+    cache_dir: Optional[str] = None,
+) -> Dict[str, Any]:
+    path = _cache_path(cache_dir, "search", f"{manufacturer}_{designation}")
+    cached = _read_cache(path)
+    if cached is not None:
+        return cached
     data = _post("search.json", {"designation": designation, "manufacturer": manufacturer, "maxResults": 10})
     results = data.get("results") or []
     if not results:
@@ -45,12 +78,26 @@ def search_motor(designation: str, manufacturer: str = "AeroTech") -> Dict[str, 
     # Prefer exact designation match
     for r in results:
         if (r.get("designation") or "").upper() == designation.upper():
+            _write_cache(path, r)
             return r
+    _write_cache(path, results[0])
     return results[0]
 
 
-def download_samples(motor_id: str, prefer_source: str = "mfr") -> Tuple[np.ndarray, np.ndarray, Dict[str, Any]]:
+def download_samples(
+    motor_id: str,
+    prefer_source: str = "mfr",
+    cache_dir: Optional[str] = None,
+) -> Tuple[np.ndarray, np.ndarray, Dict[str, Any]]:
     """Return (time_s, thrust_N, file_meta) for the best available curve."""
+    path = _cache_path(cache_dir, "curve", f"{motor_id}_{prefer_source}")
+    cached = _read_cache(path)
+    if cached is not None and cached.get("t") and cached.get("f"):
+        return (
+            np.asarray(cached["t"], dtype=float),
+            np.asarray(cached["f"], dtype=float),
+            dict(cached.get("meta") or {}),
+        )
     data = _post("download.json", {"motorId": motor_id, "data": "both"})
     files = data.get("results") or []
     if not files:
@@ -69,6 +116,7 @@ def download_samples(motor_id: str, prefer_source: str = "mfr") -> Tuple[np.ndar
     if len(t) == 0 or t[0] > 1e-3:
         t = np.insert(t, 0, 0.0)
         f = np.insert(f, 0, 0.0)
+    _write_cache(path, {"t": t.tolist(), "f": f.tolist(), "meta": best})
     return t, f, best
 
 

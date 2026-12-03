@@ -291,7 +291,7 @@ class TestCliHelpers(unittest.TestCase):
         self.assertIsNone(parse_bounds(None))
         with self.assertRaises(ValueError):
             parse_bounds("2,1")
-        self.assertEqual(resolve_jobs(0, cpu_count=16), 4)
+        self.assertEqual(resolve_jobs(0, cpu_count=16), 16)
         self.assertEqual(resolve_jobs(0, cpu_count=2), 2)
         self.assertEqual(resolve_jobs(1, cpu_count=16), 1)
         with self.assertRaises(ValueError):
@@ -318,6 +318,9 @@ class TestCliHelpers(unittest.TestCase):
         self.assertEqual(args.maxiter, 25)
         self.assertEqual(args.timestep, 0.001)
         self.assertEqual(args.jobs, 0)
+        self.assertFalse(args.family_only)
+        self.assertFalse(args.no_resume)
+        self.assertIsNone(args.ke_from)
         self.assertIsNone(args.limit)
         self.assertTrue(args.catalog.endswith(os.path.join("erosion_fit", "motors.yaml")))
 
@@ -338,3 +341,192 @@ class TestCliHelpers(unittest.TestCase):
                 text = handle.read()
         self.assertTrue(text.startswith("n,mean,cv\n"))
         self.assertIn("2,1.25,0.5", text)
+
+
+_USER_LOG = """\
+[14/46] done cea constantScale ke motor I600R  erosion_coeff=4.998e-08  mean_rmse=0.0000  nfev=16  AT UPPER BOUND
+[20/46] done cea constantScale ke motor J825R  erosion_coeff=4.998e-08  mean_rmse=0.0000  nfev=16  AT UPPER BOUND
+[23/46] done cea constantScale ke motor K1275R  erosion_coeff=4.998e-08  mean_rmse=0.0000  nfev=16  AT UPPER BOUND
+[45/46] done cea constantScale ke family Redline n=4  erosion_coeff=4.998e-08  mean_rmse=0.1435  nfev=16  AT UPPER BOUND
+[1/46] done cea constantScale ke motor H220T  erosion_coeff=2.32e-10  mean_rmse=0.0595  nfev=16
+[8/46] done cea constantScale ke family Blue Thunder n=8  erosion_coeff=7.1e-11  mean_rmse=0.0800  nfev=16
+"""
+
+
+class TestDegenerateObjective(unittest.TestCase):
+    def test_empty_or_zero_sim_is_not_a_perfect_score(self):
+        from erosion_fit.metrics import DEGENERATE_OBJECTIVE, score
+
+        measured_t = [0.0, 0.1, 0.2, 0.3]
+        measured_f = [0.0, 10.0, 8.0, 0.0]
+        stats_meas = {"impulse": 1.5, "burn_time": 0.2, "peak": 10.0}
+        stats_dead = {"impulse": 0.0, "burn_time": 0.0, "peak": 0.0}
+        empty = score(stats_dead, stats_meas, measured_t, measured_f, [], [])
+        zeros = score(stats_dead, stats_meas, measured_t, measured_f, [0.0, 1.0], [0.0, 0.0])
+        for metrics in (empty, zeros):
+            self.assertGreaterEqual(metrics["objective"], DEGENERATE_OBJECTIVE)
+            self.assertGreater(metrics["rmse"], 0.0)
+            self.assertNotEqual(metrics["rmse"], 0.0)
+        matched = score(
+            {"impulse": 1.5, "burn_time": 0.2, "peak": 10.0},
+            stats_meas,
+            measured_t,
+            measured_f,
+            measured_t,
+            measured_f,
+        )
+        self.assertLess(matched["rmse"], 0.05)
+        self.assertLess(matched["objective"], 1.0)
+
+
+class TestKeImport(unittest.TestCase):
+    def test_console_log_lines_and_redline_rejection(self):
+        from erosion_fit.fit_checkpoint import load_ke_source, parse_ke_log, reject_saved_fit
+
+        rows = parse_ke_log(_USER_LOG, source="run.log")
+        by_name = {(row["scope"], row["name"]): row for row in rows}
+        self.assertEqual(by_name[("motor", "I600R")]["value"], 4.998e-08)
+        self.assertEqual(by_name[("motor", "I600R")]["rmse"], 0.0)
+        self.assertEqual(by_name[("motor", "I600R")]["at_bound"], "upper")
+        self.assertEqual(by_name[("motor", "I600R")]["chemistry"], "cea")
+        self.assertEqual(by_name[("family", "Redline")]["n_motors"], 4)
+        self.assertAlmostEqual(by_name[("family", "Redline")]["rmse"], 0.1435)
+        self.assertAlmostEqual(by_name[("motor", "H220T")]["value"], 2.32e-10)
+        self.assertAlmostEqual(by_name[("family", "Blue Thunder")]["value"], 7.1e-11)
+        self.assertEqual(by_name[("family", "Blue Thunder")]["n_motors"], 8)
+
+        bounds = (0.0, 5e-8)
+        for name in ("I600R", "J825R", "K1275R"):
+            reason = reject_saved_fit(by_name[("motor", name)], family="Redline", quantity="ke", bounds=bounds)
+            self.assertIn("perfect fit", reason, name)
+        family_reason = reject_saved_fit(
+            by_name[("family", "Redline")], family="Redline", quantity="ke", bounds=bounds
+        )
+        self.assertIn("upper bound", family_reason)
+        self.assertEqual(
+            reject_saved_fit(by_name[("motor", "H220T")], family="Blue Thunder", quantity="ke", bounds=bounds),
+            "",
+        )
+        self.assertEqual(
+            reject_saved_fit(
+                by_name[("family", "Blue Thunder")], family="Blue Thunder", quantity="ke", bounds=bounds
+            ),
+            "",
+        )
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "console.log")
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write(_USER_LOG)
+            loaded, notes = load_ke_source(path)
+        self.assertEqual(len(loaded), 6)
+        self.assertTrue(any("console log" in note for note in notes))
+
+    def test_csv_sources_and_chemistry_warning(self):
+        from erosion_fit.fit_checkpoint import chemistry_warning, load_ke_source
+
+        with tempfile.TemporaryDirectory() as directory:
+            per_motor = os.path.join(directory, "per_motor.csv")
+            with open(per_motor, "w", encoding="utf-8") as handle:
+                handle.write(
+                    "chemistry,model,quantity,scope,family,designation,value,mean_rmse,at_bound\n"
+                    "cea,constantScale,ke,motor,Blue Thunder,H220T,2.32e-10,0.0595,\n"
+                    "cea,bartz,S,motor,Blue Thunder,H220T,0.8,0.09,\n"
+                )
+            per_family = os.path.join(directory, "per_family.csv")
+            with open(per_family, "w", encoding="utf-8") as handle:
+                handle.write(
+                    "chemistry,model,quantity,scope,family,value,mean_rmse,n_motors\n"
+                    "cea,constantScale,ke,family,Blue Thunder,7.1e-11,0.08,8\n"
+                )
+            summary = os.path.join(directory, "summary.csv")
+            with open(summary, "w", encoding="utf-8") as handle:
+                handle.write("designation,prop_info,erosion_coeff,rmse\nL1520T,Blue Thunder,1.5e-10,0.11\n")
+            global_csv = os.path.join(directory, "global_per_motor.csv")
+            with open(global_csv, "w", encoding="utf-8") as handle:
+                handle.write(
+                    "designation,model,erosion_coeff,rmse\n"
+                    "K1103X,constantScale,1.7e-9,0.08\n"
+                    "K1103X,bartz,0,0.09\n"
+                )
+
+            cea_rows, _notes = load_ke_source(per_motor)
+            self.assertEqual([row["name"] for row in cea_rows], ["H220T"])
+            self.assertEqual(cea_rows[0]["chemistry"], "cea")
+            family_rows, _notes = load_ke_source(per_family)
+            self.assertEqual(family_rows[0]["scope"], "family")
+            self.assertEqual(family_rows[0]["name"], "Blue Thunder")
+            legacy_rows, notes = load_ke_source(summary)
+            self.assertEqual(legacy_rows[0]["chemistry"], "unknown")
+            self.assertIn("legacy", notes[0])
+            global_rows, _notes = load_ke_source(global_csv)
+            self.assertEqual([row["name"] for row in global_rows], ["K1103X"])
+            self.assertIn(
+                "not the cea",
+                chemistry_warning(legacy_rows, "cea").lower(),
+            )
+            self.assertEqual(chemistry_warning(cea_rows, "cea"), "")
+
+
+class TestCheckpointResume(unittest.TestCase):
+    def test_matching_settings_skip_and_bad_records_do_not(self):
+        from erosion_fit.fit_checkpoint import (
+            CheckpointStore,
+            fit_key,
+            reject_saved_fit,
+            settings_hash,
+            task_key,
+            task_settings,
+        )
+
+        task = {
+            "chemistry": "cea",
+            "model": "constantScale",
+            "quantity": "ke",
+            "scope": "motor",
+            "family": "Blue Thunder",
+            "designation": "H220T",
+            "motors": ["H220T"],
+            "bounds": (0.0, 5e-8),
+            "timestep": 0.001,
+            "maxiter": 25,
+            "weights": {"rmse": 1.0, "impulse": 0.5},
+            "preset_id": "at-blue-thunder",
+            "description": "cea constantScale ke motor H220T",
+        }
+        other = dict(task)
+        other["maxiter"] = 8
+        self.assertNotEqual(task_key(task), task_key(other))
+        digest = settings_hash(task_settings(task))
+        key = fit_key("cea", "constantScale", "motor", "H220T", digest)
+        self.assertEqual(key, task_key(task))
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "checkpoints.jsonl")
+            store = CheckpointStore(path, resume=True)
+            store.append(
+                {
+                    "key": key,
+                    "chemistry": "cea",
+                    "model": "constantScale",
+                    "quantity": "ke",
+                    "scope": "motor",
+                    "name": "H220T",
+                    "family": "Blue Thunder",
+                    "value": 2.32e-10,
+                    "rmse": 0.0595,
+                    "at_bound": "",
+                }
+            )
+            reloaded = CheckpointStore(path, resume=True)
+            saved = reloaded.get(task_key(task))
+            self.assertIsNotNone(saved)
+            self.assertEqual(
+                reject_saved_fit(saved, family="Blue Thunder", quantity="ke", bounds=(0.0, 5e-8)),
+                "",
+            )
+            fresh = CheckpointStore(path, resume=False)
+            self.assertIsNone(fresh.get(key))
+
+        bad = {"value": 4.998e-08, "rmse": 0.0, "at_bound": "upper", "family": "Redline"}
+        self.assertTrue(reject_saved_fit(bad, family="Redline", quantity="ke", bounds=(0.0, 5e-8)))

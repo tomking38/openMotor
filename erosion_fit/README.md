@@ -48,11 +48,35 @@ python3 erosion_fit/fit_erosion_cea_by_family.py --models all
 python3 erosion_fit/fit_erosion_cea_by_family.py --no-cea
 python3 erosion_fit/fit_erosion_cea_by_family.py --compare-baseline
 python3 erosion_fit/fit_erosion_cea_by_family.py --families "Blue Thunder" --limit 2
+python3 erosion_fit/fit_erosion_cea_by_family.py --family-only
+python3 erosion_fit/fit_erosion_cea_by_family.py --ke-from ~/cea-ke-run.log
+python3 erosion_fit/fit_erosion_cea_by_family.py --ke-from erosion_fit/results/cea_by_family
+python3 erosion_fit/fit_erosion_cea_by_family.py --no-resume
 ```
+
+The default is every enabled motor: one fit per motor and one shared fit per
+propellant family (37 + 9 = 46 fits for each model, including `ke`).
+`--family-only` drops the per-motor fits. `--jobs` defaults to the CPU count.
+`--timestep` (0.001 s) and `--maxiter` (25) match `fit_erosion_global.py`.
+
+Each finished fit is appended to `checkpoints.jsonl` in the output directory.
+A rerun skips a fit whose chemistry, model, scope, name, bounds, timestep,
+maxiter, weights, CEA preset, and motor list are unchanged. `--no-resume`
+ignores that file.
+
+`--ke-from` reuses `constantScale` `ke` and still compares it with `S`. It
+accepts a saved console log (`done cea constantScale ke motor H220T
+erosion_coeff=...`), this script's `per_motor.csv` / `per_family.csv`,
+`fit_erosion.py` `summary.csv`, and `fit_erosion_global.py` `per_motor.csv`.
+Imports from legacy or unknown chemistry print a warning. A Redline `ke`
+pinned at the upper bound, or any fit with RMSE 0, is discarded and re-fitted:
+those came from equilibrium γ_s dropping below 1.
 
 CSV and `summary.md` land in `erosion_fit/results/cea_by_family/`. Families
 without a dedicated CEA preset are warned and stay on the legacy thermochemistry
-unless a fallback is documented in `erosion_fit/cea_families.py`.
+unless a fallback is documented in `erosion_fit/cea_families.py`. Thrust curves
+are cached under `erosion_fit_cache/thrustcurve/` so a rerun does not download
+them again.
 
 ## Quick start
 
