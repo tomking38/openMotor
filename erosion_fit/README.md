@@ -34,6 +34,26 @@ Outputs default to `erosion_fit_global_results/`. Reuses `erosion_fit.simulate`,
 catalog, thrustcurve, and metrics helpers; does **not** change per-motor
 `fit_erosion.py` behaviour.
 
+## CEA by propellant family (`fit_erosion_cea_by_family.py`)
+
+Fits the same free parameters by `prop_info` family, with NASA CEA chemistry
+from the AeroTech surrogate presets in `motorlib/cea.py`. `S` is `erosion_scale`
+for the empirical models. `ke` is the `constantScale` `erosion_coeff`. The
+script prints the spread of those fitted values (N, median, mean, std, IQR,
+CV, min, max, max/min) across families and across motors.
+
+```bash
+python3 erosion_fit/fit_erosion_cea_by_family.py
+python3 erosion_fit/fit_erosion_cea_by_family.py --models all
+python3 erosion_fit/fit_erosion_cea_by_family.py --no-cea
+python3 erosion_fit/fit_erosion_cea_by_family.py --compare-baseline
+python3 erosion_fit/fit_erosion_cea_by_family.py --families "Blue Thunder" --limit 2
+```
+
+CSV and `summary.md` land in `erosion_fit/results/cea_by_family/`. Families
+without a dedicated CEA preset are warned and stay on the legacy thermochemistry
+unless a fallback is documented in `erosion_fit/cea_families.py`.
+
 ## Quick start
 
 From the repo root (deps installed, `PYTHONPATH=.` or editable install):
