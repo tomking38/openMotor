@@ -96,6 +96,25 @@ preset are warned and stay on the legacy thermochemistry unless a fallback is
 documented in `erosion_fit/cea_families.py`. Thrust curves are cached under
 `erosion_fit_cache/thrustcurve/` so a rerun does not download them again.
 
+### Coefficient trends vs geometry (`coefficient_trends.py`)
+
+Joins the per-motor `ke` and `S` fits in `per_motor.csv` to `motors.yaml` and
+plots how they move with throat diameter, case diameter, drill-out ratio,
+throat land / Dt, expansion ratio, Kn, port / throat area, mean throat mass
+flux, mean Pc (from mass flow and legacy c*), burn time, propellant mass and
+flame temperature. It also converts `ke` into the implied throat growth over
+the burn, `2·ke·Pc·t_b / Dt`. No simulation is run.
+
+```bash
+python erosion_fit/coefficient_trends.py
+python erosion_fit/coefficient_trends.py --results erosion_fit/results/cea_by_family --out some/dir
+```
+
+Writes to `<results>/trends/`: `motor_features.csv`, Spearman correlations
+(pooled and within family), log-log regressions on Dt (alone, with family
+offsets, and with Pc and burn time), `trends.md`, and figures `fig_t1`–`fig_t4`.
+Zero and bound-pinned fits are drawn but left out of the statistics.
+
 ## Quick start
 
 From the repo root (deps installed, `PYTHONPATH=.` or editable install):
